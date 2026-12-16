@@ -55,3 +55,6 @@ profiles — משתמשות; desserts — קינוחים; collections — קול
 ## עדכון גיבוי — 25.11.2026, ניסיון שני
 המחרוזת המלאה של Session pooler אושרה: `postgresql://postgres.nsdjiyybeexodvhwdlea:[PASSWORD]@aws-1-eu-central-1.pooler.supabase.com:5432/postgres`. סיסמת `.env` הועלתה בהצלחה אל GitHub Secret והפעולה הופעלה. הרצה 45651253707 נכשלה ב־Heartbeat עם `password authentication failed for user "postgres"`; כלומר סיסמת `.env` אינה תואמת עדיין לסיסמה הפעילה במסד. לא נוצר גיבוי ולא נוצר heartbeat. הפעולה הושבתה שוב.
 המשך: לבצע Reset database password במסך Database password של Supabase, לבחור סיסמה חדשה, ללחוץ Save/Confirm בתוך Supabase, ואז להחליף באותה סיסמה בדיוק את `SUPABASE_DB_PASSWORD=` ב־.env. לאחר מכן להעלות שוב את הסוד ל־GitHub, להפעיל ולהריץ. לא לשנות מחרוזת pooler או את BACKUP_ENCRYPTION_KEY.
+
+## גישה זמנית — 16.12.2026
+נוסף migrations/202612160001_demo_collection_access.sql: שתי פעולות זמניות למסך ניהול קולקציה בלי כניסה (פירוט בתכנון הטבלאות.md). המשתמשת מריצה אותו ב־SQL Editor. ההסרה: temporary/drop_demo_collection_access.sql.
