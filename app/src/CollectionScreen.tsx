@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase, type CollectionItem } from './supabase'
 import PickupSlots from './PickupSlots'
+import AdminHeader from './AdminHeader'
 import ReadyBoxes from './ReadyBoxes'
 import { AddDessert, EditDessert, stripContains, type Details } from './DessertForms'
 
@@ -142,14 +143,7 @@ export default function CollectionScreen() {
 
   return (
     <>
-      <header className="top">
-        <a href="#/" aria-label="BISTORY — לדף הבית"><img src="/logo.svg" alt="BISTORY — כל ביס אגדה" className="logo" /></a>
-        <nav aria-label="ניהול העסק">
-          <a className="nav-link current" href="#/admin/catalog" aria-current="page">ניהול קולקציה</a>
-          <a className="nav-link" href="#/admin/orders">ניהול הזמנות</a>
-          <a className="nav-link" href="#/admin/work">יום העבודה</a>
-        </nav>
-      </header>
+      <AdminHeader current="catalog" />
 
       <main>
         <h1>ניהול קולקציה</h1>
