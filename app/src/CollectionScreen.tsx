@@ -143,11 +143,11 @@ export default function CollectionScreen() {
   return (
     <>
       <header className="top">
-        <img src="/logo.svg" alt="BISTORY — כל ביס אגדה" className="logo" />
+        <a href="#/" aria-label="BISTORY — לדף הבית"><img src="/logo.svg" alt="BISTORY — כל ביס אגדה" className="logo" /></a>
         <nav aria-label="ניהול העסק">
-          <span className="nav-item current" aria-current="page">ניהול קולקציה</span>
-          <span className="nav-item" title="ייבנה בהמשך">ניהול הזמנות</span>
-          <span className="nav-item" title="ייבנה בהמשך">יום העבודה</span>
+          <a className="nav-link current" href="#/admin/catalog" aria-current="page">ניהול קולקציה</a>
+          <a className="nav-link" href="#/admin/orders">ניהול הזמנות</a>
+          <a className="nav-link" href="#/admin/work">יום העבודה</a>
         </nav>
       </header>
 
