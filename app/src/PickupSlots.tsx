@@ -9,10 +9,31 @@ const fmtDay = (iso: string) => new Date(iso).toLocaleDateString('he-IL', { time
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('he-IL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })
 const HOURS_48 = 48 * 60 * 60 * 1000
 const DAYS_AHEAD = 60
-const TIMES = Array.from({ length: 31 }, (_, i) => {
+const FRIDAY_LAST = '13:00' // שבת נכנסת ביום שישי: מועד אחרון ביום שישי
+const ALL_TIMES = Array.from({ length: 31 }, (_, i) => {
   const m = 7 * 60 + i * 30 // 07:00 עד 22:00, כל חצי שעה
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 })
+const WEEKDAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳']
+const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר']
+
+// תאריך בלוח השנה (YYYY-MM-DD) לפי שעון ישראל
+const israelDate = (at: Date) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
+const ymd = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+const weekday = (day: string) => {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay() // 0 = ראשון ... 6 = שבת
+}
+const addDays = (day: string, n: number) => {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
+}
+const timesFor = (day: string) => (weekday(day) === 5 ? ALL_TIMES.filter(t => t <= FRIDAY_LAST) : weekday(day) === 6 ? [] : ALL_TIMES)
+const dayLabel = (day: string) => {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('he-IL', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'numeric' })
+}
 
 // מחזיר את הרגע המדויק של תאריך ושעה בשעון ישראל, בלי קשר לאזור הזמן של המחשב.
 function israelTime(day: string, time: string): Date {
@@ -28,18 +49,6 @@ function israelTime(day: string, time: string): Date {
   return new Date(guess - (asIsrael - guess))
 }
 
-// הימים הקרובים לפי לוח השנה בישראל: ערך YYYY-MM-DD ותווית בעברית.
-function upcomingDays(): { value: string; label: string }[] {
-  const out: { value: string; label: string }[] = []
-  for (let i = 0; i < DAYS_AHEAD; i++) {
-    const at = new Date(Date.now() + i * 86400000)
-    const value = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
-    const label = (i === 0 ? 'היום, ' : i === 1 ? 'מחר, ' : '') + fmtDay(at.toISOString())
-    out.push({ value, label })
-  }
-  return out
-}
-
 export default function PickupSlots() {
   const [slots, setSlots] = useState<Slot[]>([])
   const [loading, setLoading] = useState(true)
@@ -47,7 +56,9 @@ export default function PickupSlots() {
   const [rows, setRows] = useState<Record<number, RowState>>({})
   const [newDay, setNewDay] = useState('')
   const [newTime, setNewTime] = useState('')
-  const days = upcomingDays()
+  const today = israelDate(new Date())
+  const lastDay = addDays(today, DAYS_AHEAD - 1)
+  const [view, setView] = useState(() => { const [y, m] = today.split('-').map(Number); return { y, m: m - 1 } })
   const [adding, setAdding] = useState(false)
   const [addMsg, setAddMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -67,11 +78,34 @@ export default function PickupSlots() {
   }, [load])
 
   const picked = newDay && newTime ? israelTime(newDay, newTime) : null
+  const slotDays = new Map<string, number>()
+  for (const sl of slots) {
+    const k = israelDate(new Date(sl.pickup_at))
+    slotDays.set(k, (slotDays.get(k) ?? 0) + 1)
+  }
+  const takenTimes = new Set(
+    slots.filter(sl => israelDate(new Date(sl.pickup_at)) === newDay).map(sl => fmtTime(sl.pickup_at)),
+  )
+  const dayTimes = newDay ? timesFor(newDay).filter(t => israelTime(newDay, t).getTime() > Date.now()) : []
+
+  // ימי החודש המוצג, מסודרים בשבועות שמתחילים ביום ראשון
+  const firstDow = new Date(Date.UTC(view.y, view.m, 1)).getUTCDay()
+  const daysInMonth = new Date(Date.UTC(view.y, view.m + 1, 0)).getUTCDate()
+  const cells: (string | null)[] = [...Array(firstDow).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => ymd(view.y, view.m, i + 1))]
+  while (cells.length % 7) cells.push(null)
+  const monthStart = ymd(view.y, view.m, 1)
+  const canPrev = monthStart > today
+  const canNext = ymd(view.y, view.m, daysInMonth) < lastDay
+  const moveMonth = (n: number) => setView(v => { const d = new Date(Date.UTC(v.y, v.m + n, 1)); return { y: d.getUTCFullYear(), m: d.getUTCMonth() } })
   const addError = !picked
     ? null
     : picked.getTime() <= Date.now()
       ? 'השעה הזו כבר עברה היום. צריך לבחור שעה מאוחרת יותר.'
-      : slots.some(s => new Date(s.pickup_at).getTime() === picked.getTime())
+      : weekday(newDay) === 6
+        ? 'בשבת אין מועדי איסוף.'
+        : weekday(newDay) === 5 && newTime > FRIDAY_LAST
+          ? `ביום שישי אפשר לקבוע מועד עד ${FRIDAY_LAST}.`
+          : slots.some(s => new Date(s.pickup_at).getTime() === picked.getTime())
         ? 'המועד הזה כבר קיים ברשימה.'
         : null
   const lessThan48 = picked && !addError && picked.getTime() - Date.now() < HOURS_48
@@ -154,39 +188,77 @@ export default function PickupSlots() {
       )}
 
       <h3>הוספת מועד</h3>
-      <div className="pick">
-        <div>
-          <label htmlFor="new-slot-day">יום</label>
-          <select
-            id="new-slot-day"
-            value={newDay}
-            aria-invalid={addError ? true : undefined}
-            aria-describedby={addError ? 'new-slot-err' : undefined}
-            onChange={e => { setNewDay(e.target.value); setAddMsg(null) }}
-          >
-            <option value="">בחירת יום</option>
-            {days.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
-          </select>
+      <p className="small">בוחרים יום בלוח ואז שעה. בשבת אין מועדי איסוף, וביום שישי עד {FRIDAY_LAST}.</p>
+      <div className="cal" role="group" aria-labelledby="cal-title">
+        <div className="cal-head">
+          <button className="secondary cal-nav" onClick={() => moveMonth(-1)} disabled={!canPrev} aria-label="החודש הקודם">›</button>
+          <strong id="cal-title" aria-live="polite">{MONTHS[view.m]} {view.y}</strong>
+          <button className="secondary cal-nav" onClick={() => moveMonth(1)} disabled={!canNext} aria-label="החודש הבא">‹</button>
         </div>
-        <div>
-          <label htmlFor="new-slot-time">שעה</label>
-          <select
-            id="new-slot-time"
-            value={newTime}
-            aria-invalid={addError ? true : undefined}
-            aria-describedby={addError ? 'new-slot-err' : undefined}
-            onChange={e => { setNewTime(e.target.value); setAddMsg(null) }}
-          >
-            <option value="">בחירת שעה</option>
-            {TIMES.map(t => <option key={t} value={t}>{t}</option>)}
-          </select>
+        <div className="cal-grid" role="grid">
+          <div role="row" className="cal-row">
+            {WEEKDAYS.map((w, i) => (
+              <span key={w} role="columnheader" className={`cal-wd${i === 6 ? ' sat' : ''}`}>{w}</span>
+            ))}
+          </div>
+          {Array.from({ length: cells.length / 7 }, (_, r) => (
+            <div role="row" className="cal-row" key={r}>
+              {cells.slice(r * 7, r * 7 + 7).map((day, i) => {
+                if (!day) return <span key={i} role="gridcell" className="cal-empty" />
+                const sat = weekday(day) === 6
+                const out = day < today || day > lastDay
+                const noTimes = !sat && !out && timesFor(day).every(t => israelTime(day, t).getTime() <= Date.now())
+                const disabled = sat || out || noTimes
+                const count = slotDays.get(day) ?? 0
+                const label = `${dayLabel(day)}${sat ? ', שבת, אין איסוף' : ''}${count ? `, ${count} מועדים קיימים` : ''}`
+                return (
+                  <span key={day} role="gridcell">
+                    <button
+                      className={`cal-day${day === newDay ? ' sel' : ''}${day === today ? ' today' : ''}${sat ? ' sat' : ''}`}
+                      disabled={disabled}
+                      aria-pressed={day === newDay}
+                      aria-label={label}
+                      title={sat ? 'שבת: אין מועדי איסוף' : undefined}
+                      onClick={() => { setNewDay(day); setNewTime(''); setAddMsg(null) }}
+                    >
+                      {Number(day.slice(8))}
+                      {count > 0 && <span className="cal-dot" aria-hidden="true" />}
+                    </button>
+                  </span>
+                )
+              })}
+            </div>
+          ))}
         </div>
-        <button onClick={() => void add()} disabled={!picked || !!addError || adding}>
-          {adding ? 'מוסיפה…' : 'הוספת מועד'}
-        </button>
+        <p className="small cal-legend"><span className="cal-dot" aria-hidden="true" /> יש כבר מועד ביום הזה</p>
       </div>
+
+      {newDay && (
+        <div className="times" role="group" aria-label={`שעות פנויות ל${dayLabel(newDay)}`}>
+          <p className="times-title">{dayLabel(newDay)} · בחירת שעה</p>
+          {dayTimes.length === 0 && <p className="small">אין שעות פנויות ביום הזה.</p>}
+          <div className="time-grid">
+            {dayTimes.map(t => (
+              <button
+                key={t}
+                className={`time${t === newTime ? ' sel' : ''}`}
+                aria-pressed={t === newTime}
+                disabled={takenTimes.has(t)}
+                title={takenTimes.has(t) ? 'כבר קיים מועד בשעה הזו' : undefined}
+                onClick={() => { setNewTime(t); setAddMsg(null) }}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {picked && !addError && (
-        <p className="preview">יתווסף: <strong>{fmtDay(picked.toISOString())}, בשעה {fmtTime(picked.toISOString())}</strong></p>
+        <div className="confirm-add">
+          <p className="preview">יתווסף: <strong>{fmtDay(picked.toISOString())}, בשעה {fmtTime(picked.toISOString())}</strong></p>
+          <button onClick={() => void add()} disabled={adding}>{adding ? 'מוסיפה…' : 'הוספת המועד'}</button>
+        </div>
       )}
       {addError && <p id="new-slot-err" className="field-error">{addError}</p>}
       {lessThan48 && <p className="small">שימי לב: פחות מ־48 שעות מעכשיו, אז לקוחות כבר לא יוכלו לבחור במועד הזה.</p>}

@@ -143,15 +143,33 @@ input[type='datetime-local'] {
   border: 1px solid #af9787; border-radius: 8px; background: white; color: var(--chocolate);
 }
 
-/* בחירת יום ושעה */
-.pick { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
-.pick label { margin-top: 0; }
-select {
-  font: inherit; display: block; width: 100%; min-height: 44px; padding: 8px 10px;
-  border: 1px solid #af9787; border-radius: 8px; background: white; color: var(--chocolate);
+/* לוח שנה למועדי איסוף */
+.cal { max-width: 420px; margin-top: 8px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.cal-head strong { font-size: 18px; }
+.cal-nav { min-width: 44px; padding: 0; font-size: 22px; line-height: 1; }
+.cal-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 4px; }
+.cal-wd { text-align: center; font-size: 13px; font-weight: 500; opacity: 0.75; }
+.cal-wd.sat { color: var(--berry); }
+.cal-day {
+  position: relative; width: 100%; min-height: 44px; padding: 0;
+  background: white; color: var(--chocolate); border: 1px solid var(--line); border-radius: 10px; font-weight: 500;
 }
-select:focus-visible { outline: 3px solid var(--berry); outline-offset: 2px; }
-.preview { margin: 10px 0 0; }
-@media (max-width: 600px) {
-  .pick { grid-template-columns: 1fr; }
-}
+.cal-day:disabled { background: transparent; border-color: transparent; opacity: 0.35; }
+.cal-day.sat:disabled { text-decoration: line-through; color: var(--berry); opacity: 0.5; }
+.cal-day.today { border-color: var(--chocolate); }
+.cal-day.sel { background: var(--chocolate); color: var(--cream); border-color: var(--chocolate); }
+.cal-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--berry); }
+.cal-day .cal-dot { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); }
+.cal-day.sel .cal-dot { background: var(--cream); }
+.cal-legend { display: flex; align-items: center; gap: 6px; }
+.times { margin-top: 14px; }
+.times-title { font-weight: 700; margin: 0 0 8px; }
+.time-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.time { background: white; color: var(--chocolate); border: 1px solid #af9787; padding: 0; }
+.time.sel { background: var(--chocolate); color: var(--cream); border-color: var(--chocolate); }
+.time:disabled { text-decoration: line-through; }
+.confirm-add { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px;
+  padding: 12px; background: #faeaf0; border-radius: 10px; }
+.confirm-add .preview { margin: 0; flex: 1; }
+@media (max-width: 600px) { .confirm-add button { width: 100%; } }

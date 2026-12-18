@@ -64,3 +64,6 @@ profiles — משתמשות; desserts — קינוחים; collections — קול
 
 ## מועדי איסוף — 18.12.2026
 נוסף migrations/202612180002_demo_pickup_slots.sql. בסוף ההרצה מוצגת רשימת המועדים. קובץ ההסרה עודכן.
+
+## מועדי איסוף בלי שבת — 18.12.2026
+נוסף migrations/202612180003_pickup_no_shabbat.sql: demo_add_pickup_slot חוסמת מועד בשבת ומועד ביום שישי אחרי 13:00 (שעון ישראל).
