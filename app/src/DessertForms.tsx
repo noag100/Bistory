@@ -14,17 +14,17 @@ function nameError(v: string) {
 }
 const textError = (v: string) => (v.length > 300 ? 'עד 300 תווים.' : null)
 
-type FieldProps = { id: string; label: string; value: string; onChange: (v: string) => void; error?: string | null; hint?: string; multiline?: boolean; type?: string; inputMode?: 'decimal' | 'numeric'; required?: boolean }
+type FieldProps = { id: string; label: string; value: string; onChange: (v: string) => void; error?: string | null; hint?: string; multiline?: boolean; type?: string; inputMode?: 'decimal' | 'numeric'; required?: boolean; placeholder?: string }
 
-function Field({ id, label, value, onChange, error, hint, multiline, type = 'text', inputMode, required }: FieldProps) {
+function Field({ id, label, value, onChange, error, hint, multiline, type = 'text', inputMode, required, placeholder }: FieldProps) {
   const describedBy = [error ? `${id}-err` : '', hint ? `${id}-hint` : ''].filter(Boolean).join(' ') || undefined
   return (
     <>
       <label htmlFor={id}>{label}{required && <span aria-hidden="true"> *</span>}</label>
       {multiline ? (
-        <textarea id={id} rows={2} value={value} aria-invalid={error ? true : undefined} aria-describedby={describedBy} onChange={e => onChange(e.target.value)} />
+        <textarea id={id} rows={2} value={value} placeholder={placeholder} aria-invalid={error ? true : undefined} aria-describedby={describedBy} onChange={e => onChange(e.target.value)} />
       ) : (
-        <input id={id} type={type} inputMode={inputMode} value={value} required={required} aria-invalid={error ? true : undefined} aria-describedby={describedBy} onChange={e => onChange(e.target.value)} />
+        <input id={id} type={type} inputMode={inputMode} value={value} placeholder={placeholder} required={required} aria-invalid={error ? true : undefined} aria-describedby={describedBy} onChange={e => onChange(e.target.value)} />
       )}
       {hint && !error && <p id={`${id}-hint`} className="small">{hint}</p>}
       {error && <p id={`${id}-err`} className="field-error">{error}</p>}
@@ -77,7 +77,7 @@ export function AddDessert({ onAdded, onCancel }: { onAdded: (row: CollectionIte
       <form onSubmit={e => { e.preventDefault(); void submit() }} noValidate>
         <Field id="add-name" label="שם הקינוח" value={name} onChange={setName} error={show(errs.name)} required />
         <Field id="add-desc" label="תיאור" value={description} onChange={setDescription} error={show(errs.description)} multiline />
-        <Field id="add-ingr" label="רכיבים" value={ingredients} onChange={setIngredients} error={show(errs.ingredients)} hint="חשוב ללקוחות עם אלרגיות." multiline />
+        <Field id="add-ingr" label="מידע לאלרגנים" value={ingredients} onChange={setIngredients} error={show(errs.ingredients)} placeholder="מכיל: גלוטן, ביצים, חלב" multiline />
         <div className="two">
           <div><Field id="add-price" label="מחיר שבועי ליחידה (₪)" value={price} onChange={setPrice} error={show(errs.price)} type="number" inputMode="decimal" required /></div>
           <div><Field id="add-qty" label="כמות התחלתית" value={qty} onChange={setQty} error={show(errs.qty)} type="number" inputMode="numeric" hint="תירשם ביומן המלאי." required /></div>
@@ -92,7 +92,7 @@ export function AddDessert({ onAdded, onCancel }: { onAdded: (row: CollectionIte
   )
 }
 
-/** טופס עריכת שם, תיאור ורכיבים בתוך כרטיס קינוח */
+/** טופס עריכת שם, תיאור ומידע לאלרגנים בתוך כרטיס קינוח */
 export function EditDessert({ item, details, onSaved, onCancel }: { item: CollectionItem; details: Details; onSaved: (row: CollectionItem, d: Details) => void; onCancel: () => void }) {
   const [name, setName] = useState(item.dessert_name)
   const [description, setDescription] = useState(details.description)
@@ -119,7 +119,7 @@ export function EditDessert({ item, details, onSaved, onCancel }: { item: Collec
       <Field id={`${p}-name`} label={item.is_secret ? 'שם הקינוח האמיתי' : 'שם הקינוח'} value={name} onChange={setName} error={errs.name}
         hint={item.is_secret ? 'ללקוחות יוצג "טעימה סודית".' : undefined} required />
       <Field id={`${p}-desc`} label="תיאור" value={description} onChange={setDescription} error={errs.description} multiline />
-      <Field id={`${p}-ingr`} label="רכיבים" value={ingredients} onChange={setIngredients} error={errs.ingredients} multiline />
+      <Field id={`${p}-ingr`} label="מידע לאלרגנים" value={ingredients} onChange={setIngredients} error={errs.ingredients} placeholder="מכיל: גלוטן, ביצים, חלב" multiline />
       <div className="actions">
         <button type="submit" disabled={saving || invalid}>{saving ? 'שומרת…' : 'שמירת פרטים'}</button>
         <button type="button" className="secondary" onClick={onCancel} disabled={saving}>ביטול</button>

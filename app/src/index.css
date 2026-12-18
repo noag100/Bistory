@@ -219,3 +219,4 @@ textarea:focus-visible, input[type='text']:focus-visible { outline: 3px solid va
 }
 .edit-box { border: 1px dashed var(--line); border-radius: 12px; padding: 4px 12px 8px; margin: 8px 0; background: #fffaf4; }
 .notice-ok { background: #eef6ec; border-right: 4px solid #4f7a46; padding: 10px 12px; border-radius: 4px; }
+input::placeholder, textarea::placeholder { color: #8f8580; opacity: 1; }

@@ -219,7 +219,7 @@ export default function CollectionScreen() {
                 ) : (
                   <div className="details">
                     {details[item.id]?.description && <p className="small">{details[item.id].description}</p>}
-                    {details[item.id]?.ingredients && <p className="small"><strong>רכיבים:</strong> {details[item.id].ingredients}</p>}
+                    {details[item.id]?.ingredients && <p className="small"><strong>מידע לאלרגנים:</strong> {details[item.id].ingredients}</p>}
                     <button className="link-btn" onClick={() => setEditing(item.id)} aria-label={`עריכת פרטים: ${item.display_name}`}>עריכת פרטים</button>
                   </div>
                 )}

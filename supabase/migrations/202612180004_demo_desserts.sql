@@ -5,7 +5,7 @@
 -- סוגרים יחד עם שאר הגישה הזמנית: supabase/temporary/drop_demo_collection_access.sql
 -- מריצים פעם אחת ב־SQL Editor. אפשר להריץ שוב בלי נזק.
 
--- תיאור ורכיבים של כל קינוחי הדמה, לתצוגה ולעריכה במסך.
+-- תיאור ומידע לאלרגנים (עמודת ingredients) של כל קינוחי הדמה, לתצוגה ולעריכה במסך.
 create or replace function public.demo_dessert_details()
 returns table(id bigint, description text, ingredients text)
 language sql stable security definer set search_path = '' as $$
@@ -38,7 +38,7 @@ begin
     raise exception 'שם הקינוח צריך להיות באורך 2 עד 60 תווים';
   end if;
   if length(coalesce(p_description, '')) > 300 or length(coalesce(p_ingredients, '')) > 300 then
-    raise exception 'התיאור והרכיבים יכולים להיות עד 300 תווים כל אחד';
+    raise exception 'התיאור ומידע האלרגנים יכולים להיות עד 300 תווים כל אחד';
   end if;
   if p_weekly_price is null or p_weekly_price < 0 or p_weekly_price > 1000 then
     raise exception 'מחיר לא תקין: צריך להיות בין 0 ל־1000';
@@ -104,7 +104,7 @@ begin
     raise exception 'שם הקינוח צריך להיות באורך 2 עד 60 תווים';
   end if;
   if length(coalesce(p_description, '')) > 300 or length(coalesce(p_ingredients, '')) > 300 then
-    raise exception 'התיאור והרכיבים יכולים להיות עד 300 תווים כל אחד';
+    raise exception 'התיאור ומידע האלרגנים יכולים להיות עד 300 תווים כל אחד';
   end if;
 
   select ci.dessert_id, ci.collection_id, ci.is_secret into v_dessert, v_collection, v_secret
@@ -146,7 +146,7 @@ comment on function public.demo_dessert_details() is 'זמני: קינוחים �
 comment on function public.demo_add_dessert(text, text, text, numeric, integer, text) is 'זמני: קינוחים בלי כניסה. למחוק כשיש כניסה עם גוגל.';
 comment on function public.demo_update_dessert(bigint, text, text, text) is 'זמני: קינוחים בלי כניסה. למחוק כשיש כניסה עם גוגל.';
 
--- בדיקה בסוף ההרצה: קינוחי הדמה עם התיאור והרכיבים שלהם.
-select i.display_name as "קינוח", d.description as "תיאור", d.ingredients as "רכיבים"
+-- בדיקה בסוף ההרצה: קינוחי הדמה עם התיאור ומידע האלרגנים.
+select i.display_name as "קינוח", d.description as "תיאור", d.ingredients as "מידע לאלרגנים"
 from public.demo_collection_items() i join public.demo_dessert_details() d on d.id = i.id
 order by i.id;
