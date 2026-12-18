@@ -1,4 +1,7 @@
 -- סגירת הגישה הזמנית של מסך "ניהול קולקציה". מריצים כשיש כניסה עם גוגל והרשאות.
+drop function if exists public.demo_update_dessert(bigint, text, text, text);
+drop function if exists public.demo_add_dessert(text, text, text, numeric, integer, text);
+drop function if exists public.demo_dessert_details();
 drop function if exists public.demo_set_pickup_open(bigint, boolean);
 drop function if exists public.demo_add_pickup_slot(timestamptz);
 drop function if exists public.demo_pickup_slots();

@@ -199,3 +199,28 @@ input[type='datetime-local'] {
 }
 .pop-time select:focus-visible { outline: 3px solid var(--berry); outline-offset: 2px; }
 .cal-day.sel, .cal-day.sel:hover { background: var(--chocolate); color: var(--cream); border-color: var(--chocolate); }
+
+/* הוספה ועריכה של קינוחים */
+input[type='text'], textarea {
+  font: inherit; display: block; width: 100%; min-height: 44px; padding: 10px;
+  border: 1px solid #af9787; border-radius: 8px; background: white; color: var(--chocolate);
+}
+textarea { resize: vertical; line-height: 1.5; }
+textarea:focus-visible, input[type='text']:focus-visible { outline: 3px solid var(--berry); outline-offset: 2px; }
+.add-btn { margin: 4px 0 16px; }
+.add-card { margin-bottom: 20px; max-width: 640px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .two { grid-template-columns: 1fr; } }
+.details { margin: 4px 0 6px; }
+.details .small { margin: 2px 0; }
+.link-btn {
+  background: transparent; color: var(--chocolate); border: 0; padding: 0 2px; min-height: 44px;
+  text-decoration: underline; font-weight: 500;
+}
+.edit-box { border: 1px dashed var(--line); border-radius: 12px; padding: 4px 12px 8px; margin: 8px 0; background: #fffaf4; }
+.notice-ok { background: #eef6ec; border-right: 4px solid #4f7a46; padding: 10px 12px; border-radius: 4px; }
+input::placeholder, textarea::placeholder { color: #8f8580; opacity: 1; }
+/* שדה עם מילה קבועה בהתחלה (מכיל:) */
+.prefixed { position: relative; }
+.prefixed .prefix { position: absolute; inset-inline-start: 11px; top: 10px; color: #8f8580; pointer-events: none; line-height: 1.5; }
+.prefixed textarea { text-indent: 3.4em; }
