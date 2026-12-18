@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 
 type Slot = { id: number; pickup_at: string; is_open: boolean; active_orders: number }
@@ -49,6 +49,35 @@ function israelTime(day: string, time: string): Date {
   return new Date(guess - (asIsrael - guess))
 }
 
+// מספר בגימטריה (1–999), למשל 17 ← י״ז, 787 ← תשפ״ז
+function gematria(n: number): string {
+  const vals: [number, string][] = [[400, 'ת'], [300, 'ש'], [200, 'ר'], [100, 'ק'], [90, 'צ'], [80, 'פ'], [70, 'ע'], [60, 'ס'], [50, 'נ'], [40, 'מ'], [30, 'ל'], [20, 'כ'], [10, 'י'], [9, 'ט'], [8, 'ח'], [7, 'ז'], [6, 'ו'], [5, 'ה'], [4, 'ד'], [3, 'ג'], [2, 'ב'], [1, 'א']]
+  let out = ''
+  let rest = n
+  for (const [v, ch] of vals) {
+    while (rest >= v) {
+      if (rest === 15) { out += 'טו'; rest = 0; break }
+      if (rest === 16) { out += 'טז'; rest = 0; break }
+      out += ch
+      rest -= v
+    }
+  }
+  return out.length === 1 ? `${out}׳` : `${out.slice(0, -1)}״${out.slice(-1)}`
+}
+
+// תאריך עברי של יום בלוח: יום בגימטריה, חודש ושנה
+function hebrewDate(day: string) {
+  const [y, m, d] = day.split('-').map(Number)
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
+      .formatToParts(new Date(Date.UTC(y, m - 1, d, 12)))
+      .map(p => [p.type, p.value]),
+  )
+  const dayNum = Number(parts.day)
+  return { day: gematria(dayNum), dayNum, month: parts.month as string, year: gematria(Number(parts.year) % 1000) }
+}
+const hebrewFull = (day: string) => { const h = hebrewDate(day); return `${h.day} ב${h.month} ${h.year}` }
+
 export default function PickupSlots() {
   const [slots, setSlots] = useState<Slot[]>([])
   const [loading, setLoading] = useState(true)
@@ -58,6 +87,9 @@ export default function PickupSlots() {
   const [newTime, setNewTime] = useState('')
   const today = israelDate(new Date())
   const lastDay = addDays(today, DAYS_AHEAD - 1)
+  const [open, setOpen] = useState(false)
+  const popRef = useRef<HTMLDivElement>(null)
+  const fieldRef = useRef<HTMLButtonElement>(null)
   const [view, setView] = useState(() => { const [y, m] = today.split('-').map(Number); return { y, m: m - 1 } })
   const [adding, setAdding] = useState(false)
   const [addMsg, setAddMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -76,6 +108,19 @@ export default function PickupSlots() {
     if (supabase) void load()
     else setLoading(false)
   }, [load])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); fieldRef.current?.focus() } }
+    const onClick = (e: MouseEvent) => {
+      const t = e.target as Node
+      if (!popRef.current?.contains(t) && !fieldRef.current?.contains(t)) setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onClick)
+    popRef.current?.querySelector<HTMLButtonElement>('.cal-day.sel, .cal-day.today, .cal-day:not(:disabled)')?.focus()
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onClick) }
+  }, [open])
 
   const picked = newDay && newTime ? israelTime(newDay, newTime) : null
   const slotDays = new Map<string, number>()
@@ -96,6 +141,9 @@ export default function PickupSlots() {
   const monthStart = ymd(view.y, view.m, 1)
   const canPrev = monthStart > today
   const canNext = ymd(view.y, view.m, daysInMonth) < lastDay
+  const hebStart = hebrewDate(monthStart)
+  const hebEnd = hebrewDate(ymd(view.y, view.m, daysInMonth))
+  const hebMonths = hebStart.month === hebEnd.month ? `${hebStart.month} ${hebStart.year}` : `${hebStart.month}–${hebEnd.month} ${hebEnd.year}`
   const moveMonth = (n: number) => setView(v => { const d = new Date(Date.UTC(v.y, v.m + n, 1)); return { y: d.getUTCFullYear(), m: d.getUTCMonth() } })
   const addError = !picked
     ? null
@@ -108,6 +156,11 @@ export default function PickupSlots() {
           : slots.some(s => new Date(s.pickup_at).getTime() === picked.getTime())
         ? 'המועד הזה כבר קיים ברשימה.'
         : null
+  const fieldText = picked && !addError
+    ? `${dayLabel(newDay)} · ${hebrewFull(newDay)} · ${newTime}`
+    : newDay
+      ? `${dayLabel(newDay)} · ${hebrewFull(newDay)} · בחירת שעה`
+      : ''
   const lessThan48 = picked && !addError && picked.getTime() - Date.now() < HOURS_48
 
   const add = async () => {
@@ -123,6 +176,7 @@ export default function PickupSlots() {
       setAddMsg({ ok: true, text: `נוסף מועד: ${fmtDay(row.pickup_at)} ${fmtTime(row.pickup_at)}` })
       setNewDay('')
       setNewTime('')
+      setOpen(false)
     }
     setAdding(false)
   }
@@ -188,78 +242,107 @@ export default function PickupSlots() {
       )}
 
       <h3>הוספת מועד</h3>
-      <p className="small">בוחרים יום בלוח ואז שעה. בשבת אין מועדי איסוף, וביום שישי עד {FRIDAY_LAST}.</p>
-      <div className="cal" role="group" aria-labelledby="cal-title">
-        <div className="cal-head">
-          <button className="secondary cal-nav" onClick={() => moveMonth(-1)} disabled={!canPrev} aria-label="החודש הקודם">›</button>
-          <strong id="cal-title" aria-live="polite">{MONTHS[view.m]} {view.y}</strong>
-          <button className="secondary cal-nav" onClick={() => moveMonth(1)} disabled={!canNext} aria-label="החודש הבא">‹</button>
-        </div>
-        <div className="cal-grid" role="grid">
-          <div role="row" className="cal-row">
-            {WEEKDAYS.map((w, i) => (
-              <span key={w} role="columnheader" className={`cal-wd${i === 6 ? ' sat' : ''}`}>{w}</span>
-            ))}
-          </div>
-          {Array.from({ length: cells.length / 7 }, (_, r) => (
-            <div role="row" className="cal-row" key={r}>
-              {cells.slice(r * 7, r * 7 + 7).map((day, i) => {
-                if (!day) return <span key={i} role="gridcell" className="cal-empty" />
-                const sat = weekday(day) === 6
-                const out = day < today || day > lastDay
-                const noTimes = !sat && !out && timesFor(day).every(t => israelTime(day, t).getTime() <= Date.now())
-                const disabled = sat || out || noTimes
-                const count = slotDays.get(day) ?? 0
-                const label = `${dayLabel(day)}${sat ? ', שבת, אין איסוף' : ''}${count ? `, ${count} מועדים קיימים` : ''}`
-                return (
-                  <span key={day} role="gridcell">
-                    <button
-                      className={`cal-day${day === newDay ? ' sel' : ''}${day === today ? ' today' : ''}${sat ? ' sat' : ''}`}
-                      disabled={disabled}
-                      aria-pressed={day === newDay}
-                      aria-label={label}
-                      title={sat ? 'שבת: אין מועדי איסוף' : undefined}
-                      onClick={() => { setNewDay(day); setNewTime(''); setAddMsg(null) }}
-                    >
-                      {Number(day.slice(8))}
-                      {count > 0 && <span className="cal-dot" aria-hidden="true" />}
-                    </button>
-                  </span>
-                )
-              })}
+      <p className="small">בשבת אין מועדי איסוף, וביום שישי עד {FRIDAY_LAST}.</p>
+      <label id="new-slot-label" htmlFor="new-slot-field">יום ושעה</label>
+      <div className="date-wrap">
+        <button
+          id="new-slot-field"
+          ref={fieldRef}
+          type="button"
+          className={`date-field${fieldText ? '' : ' empty'}`}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-invalid={addError ? true : undefined}
+          aria-describedby={addError ? 'new-slot-err' : undefined}
+          onClick={() => setOpen(o => !o)}
+        >
+          <span>{fieldText || 'בחירת יום ושעה'}</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" />
+          </svg>
+        </button>
+
+        {open && (
+          <div ref={popRef} className="cal-pop" role="dialog" aria-modal="false" aria-label="בחירת מועד איסוף">
+            <div className="cal-head">
+              <button type="button" className="secondary cal-nav" onClick={() => moveMonth(-1)} disabled={!canPrev} aria-label="החודש הקודם">›</button>
+              <div className="cal-title" aria-live="polite">
+                <strong>{MONTHS[view.m]} {view.y}</strong>
+                <span>{hebMonths}</span>
+              </div>
+              <button type="button" className="secondary cal-nav" onClick={() => moveMonth(1)} disabled={!canNext} aria-label="החודש הבא">‹</button>
             </div>
-          ))}
-        </div>
-        <p className="small cal-legend"><span className="cal-dot" aria-hidden="true" /> יש כבר מועד ביום הזה</p>
-      </div>
+            <div className="cal-grid" role="grid">
+              <div role="row" className="cal-row">
+                {WEEKDAYS.map((w, i) => (
+                  <span key={w} role="columnheader" className={`cal-wd${i === 6 ? ' sat' : ''}`}>{w}</span>
+                ))}
+              </div>
+              {Array.from({ length: cells.length / 7 }, (_, r) => (
+                <div role="row" className="cal-row" key={r}>
+                  {cells.slice(r * 7, r * 7 + 7).map((day, i) => {
+                    if (!day) return <span key={i} role="gridcell" className="cal-empty" />
+                    const sat = weekday(day) === 6
+                    const out = day < today || day > lastDay
+                    const noTimes = !sat && !out && timesFor(day).every(t => israelTime(day, t).getTime() <= Date.now())
+                    const disabled = sat || out || noTimes
+                    const count = slotDays.get(day) ?? 0
+                    const heb = hebrewDate(day)
+                    const label = `${dayLabel(day)}, ${hebrewFull(day)}${sat ? ', שבת, אין איסוף' : ''}${count === 1 ? ', מועד אחד קיים' : count > 1 ? `, ${count} מועדים קיימים` : ''}`
+                    return (
+                      <span key={day} role="gridcell">
+                        <button
+                          type="button"
+                          className={`cal-day${day === newDay ? ' sel' : ''}${day === today ? ' today' : ''}${sat ? ' sat' : ''}`}
+                          disabled={disabled}
+                          aria-pressed={day === newDay}
+                          aria-label={label}
+                          title={sat ? 'שבת: אין מועדי איסוף' : undefined}
+                          onClick={() => { setNewDay(day); setNewTime(''); setAddMsg(null) }}
+                        >
+                          <span className="g">{Number(day.slice(8))}</span>
+                          <span className="h">{heb.dayNum === 1 ? `${heb.day} ${heb.month}` : heb.day}</span>
+                          {count > 0 && <span className="cal-dot" aria-hidden="true" />}
+                        </button>
+                      </span>
+                    )
+                  })}
+                </div>
+              ))}
+            </div>
+            <p className="small cal-legend"><span className="cal-dot" aria-hidden="true" /> יש כבר מועד ביום הזה</p>
 
-      {newDay && (
-        <div className="times" role="group" aria-label={`שעות פנויות ל${dayLabel(newDay)}`}>
-          <p className="times-title">{dayLabel(newDay)} · בחירת שעה</p>
-          {dayTimes.length === 0 && <p className="small">אין שעות פנויות ביום הזה.</p>}
-          <div className="time-grid">
-            {dayTimes.map(t => (
-              <button
-                key={t}
-                className={`time${t === newTime ? ' sel' : ''}`}
-                aria-pressed={t === newTime}
-                disabled={takenTimes.has(t)}
-                title={takenTimes.has(t) ? 'כבר קיים מועד בשעה הזו' : undefined}
-                onClick={() => { setNewTime(t); setAddMsg(null) }}
-              >
-                {t}
+            {newDay && (
+              <div className="times" role="group" aria-label={`שעות ל${dayLabel(newDay)}`}>
+                <p className="times-title">{dayLabel(newDay)} · {hebrewFull(newDay)}</p>
+                {dayTimes.length === 0 && <p className="small">אין שעות פנויות ביום הזה.</p>}
+                <div className="time-grid">
+                  {dayTimes.map(t => (
+                    <button
+                      type="button"
+                      key={t}
+                      className={`time${t === newTime ? ' sel' : ''}`}
+                      aria-pressed={t === newTime}
+                      disabled={takenTimes.has(t)}
+                      title={takenTimes.has(t) ? 'כבר קיים מועד בשעה הזו' : undefined}
+                      onClick={() => { setNewTime(t); setAddMsg(null) }}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="pop-foot">
+              <button type="button" onClick={() => void add()} disabled={!picked || !!addError || adding}>
+                {adding ? 'מוסיפה…' : 'הוספת המועד'}
               </button>
-            ))}
+              <button type="button" className="secondary" onClick={() => { setOpen(false); fieldRef.current?.focus() }}>סגירה</button>
+            </div>
           </div>
-        </div>
-      )}
-
-      {picked && !addError && (
-        <div className="confirm-add">
-          <p className="preview">יתווסף: <strong>{fmtDay(picked.toISOString())}, בשעה {fmtTime(picked.toISOString())}</strong></p>
-          <button onClick={() => void add()} disabled={adding}>{adding ? 'מוסיפה…' : 'הוספת המועד'}</button>
-        </div>
-      )}
+        )}
+      </div>
       {addError && <p id="new-slot-err" className="field-error">{addError}</p>}
       {lessThan48 && <p className="small">שימי לב: פחות מ־48 שעות מעכשיו, אז לקוחות כבר לא יוכלו לבחור במועד הזה.</p>}
       <p className="save-status" role="status">
