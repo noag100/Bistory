@@ -250,3 +250,20 @@ legend { font-weight: 500; padding: 0 6px; }
 input.attention { border-color: var(--berry); box-shadow: 0 0 0 2px #a83f6033; }
 .errs { margin: 10px 0 0; padding-inline-start: 18px; }
 input[type='radio'] { width: 22px; height: 22px; accent-color: var(--chocolate); margin: 0; }
+
+/* רשימה קומפקטית של קינוחים */
+.dlist { display: flex; flex-direction: column; gap: 10px; }
+.card.dessert { padding: 12px 18px; }
+.d-head { display: flex; align-items: center; gap: 12px; }
+.d-main { flex: 1; min-width: 0; }
+.d-main h2 { font-size: 20px; margin: 0; }
+.d-meta { margin: 2px 0 0; color: #6d5a52; font-size: 15px; }
+.d-meta .pill.sold { margin: 0; }
+.d-head > button { flex: none; min-width: 84px; }
+.card.dessert.open { padding-bottom: 18px; }
+.d-body { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; max-width: 520px; }
+.box-list > li { padding: 12px 18px; border: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; background: var(--card); }
+.box-list > li.muted { background: #f6efe7; }
+.box-list .actions { margin-top: 8px; }
+.box-list .box-edit { border: 0; padding: 0; margin: 0; background: transparent; }
+.warn-box { background: #faeaf0; border-right: 4px solid var(--berry); padding: 8px 12px; border-radius: 6px; margin: 10px 0 0; font-size: 15px; }

@@ -55,7 +55,7 @@ export default function ReadyBoxes({ items }: { items: CollectionItem[] }) {
         draft.name.trim().length < 2 ? 'צריך שם למארז (לפחות 2 תווים).' : null,
         draft.price.trim() === '' || !Number.isFinite(priceN) || priceN < 0 || priceN > 2000 ? 'צריך מחיר תקין למארז (עד 2,000 ₪).' : null,
         total !== draft.size ? `ההרכב צריך להגיע בדיוק ל־${draft.size} יחידות (כרגע ${total}).` : null,
-        needPriceCheck && !draft.priceChecked ? 'ההרכב השתנה: צריך לקבוע מחיר חדש, או לסמן שהמחיר הנוכחי נכון.' : null,
+        needPriceCheck && !draft.priceChecked ? 'ההרכב השתנה: צריך לשנות מחיר, או לסמן שהמחיר מתאים.' : null,
       ].filter(Boolean) as string[]
     : []
 
@@ -115,7 +115,7 @@ export default function ReadyBoxes({ items }: { items: CollectionItem[] }) {
             <div key={it.id} className="compo-row">
               <span className="compo-name">
                 {itemName(it)}
-                {short && <span className="small warn"> · במלאי רק {it.available_quantity}</span>}
+                {short && <span className="small warn"> · {it.available_quantity === 0 ? 'אזל במלאי' : `במלאי רק ${it.available_quantity}`}</span>}
                 {!it.is_listed && <span className="small"> · מוסתר בתפריט</span>}
               </span>
               <div className="stepper" role="group" aria-label={`כמות ${itemName(it)}`}>
@@ -127,6 +127,9 @@ export default function ReadyBoxes({ items }: { items: CollectionItem[] }) {
           )
         })}
       </fieldset>
+      {items.some(it => (draft.qty[it.id] ?? 0) > it.available_quantity) && (
+        <p className="warn-box" role="note">חסר מלאי לחלק מהקינוחים. לא יהיה אפשר להזמין את המארז עד שתעדכני מלאי.</p>
+      )}
 
       <label htmlFor="box-price">מחיר המארז (₪) *</label>
       <input id="box-price" type="number" inputMode="decimal" min={0} max={2000} step="0.5" value={draft.price}
@@ -135,7 +138,7 @@ export default function ReadyBoxes({ items }: { items: CollectionItem[] }) {
       {needPriceCheck && (
         <label className="check">
           <input type="checkbox" checked={draft.priceChecked} onChange={e => setDraft({ ...draft, priceChecked: e.target.checked })} />
-          ההרכב השתנה. בדקתי, והמחיר {draft.price ? money(Number(draft.price)) : ''} נכון להרכב החדש
+          המחיר מתאים להרכב החדש
         </label>
       )}
       <label className="check">
@@ -175,6 +178,9 @@ export default function ReadyBoxes({ items }: { items: CollectionItem[] }) {
                   <span className={`pill${b.is_listed ? '' : ' sold'}`}>{b.is_listed ? 'מוצג' : 'מוסתר'}</span>
                   <strong className="box-price">{money(b.box_price)}</strong>
                 </div>
+                {b.items.some(i => (byId.get(i.collection_item_id)?.available_quantity ?? 0) < i.quantity) && (
+                  <p className="small warn">חסר מלאי: לא יהיה אפשר להזמין עד שתעדכני מלאי.</p>
+                )}
                 <p className="small">
                   {b.items.map(i => `${i.quantity} ${itemName(byId.get(i.collection_item_id))}`).join(' · ')}
                   {b.active_orders > 0 && ` · הזמנות: ${b.active_orders}`}
