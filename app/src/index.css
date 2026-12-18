@@ -144,7 +144,7 @@ input[type='datetime-local'] {
 }
 
 /* בחירת מועד: שדה שפותח לוח שנה עברי ולועזי */
-.date-wrap { position: relative; max-width: 460px; }
+.date-wrap { position: relative; max-width: 520px; }
 .date-field {
   width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
   background: white; color: var(--chocolate); border: 1px solid #af9787; border-radius: 8px;
@@ -154,6 +154,7 @@ input[type='datetime-local'] {
 .date-field[aria-expanded='true'] { border-color: var(--chocolate); box-shadow: 0 0 0 2px #3e272322; }
 .cal-pop {
   position: absolute; top: calc(100% + 6px); inset-inline-start: 0; z-index: 20; width: min(420px, 92vw);
+  display: flex; flex-direction: column; gap: 12px;
   background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px;
   box-shadow: 0 14px 34px #3e272333;
 }
@@ -182,9 +183,7 @@ input[type='datetime-local'] {
 .cal-day .cal-dot { position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); }
 .cal-day.sel .cal-dot { background: var(--cream); }
 .cal-legend { display: flex; align-items: center; gap: 6px; }
-.times { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
 .times-title { font-weight: 700; margin: 0 0 8px; }
-.time-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; }
 .time { background: white; color: var(--chocolate); border: 1px solid #af9787; padding: 0; }
 .time.sel { background: var(--chocolate); color: var(--cream); border-color: var(--chocolate); }
 .time:disabled { text-decoration: line-through; }
@@ -196,3 +195,35 @@ input[type='datetime-local'] {
   }
   .pop-foot button { flex: 1; }
 }
+
+/* שעה ודקות: קומפקטי */
+.pop-side { display: flex; flex-direction: column; }
+.times { border-top: 1px solid var(--line); padding-top: 10px; }
+.times-title { margin: 0 0 6px; line-height: 1.35; }
+.sub-label { font-size: 13px; font-weight: 500; margin: 8px 0 4px; opacity: 0.8; }
+.hour-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
+.min-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.time { min-height: 44px; font-weight: 700; }
+.chosen { margin: 10px 0 0; }
+.pick-hint { margin: 0; }
+.pop-foot { margin-top: auto; padding-top: 12px; }
+@media (min-width: 700px) {
+  .cal-pop { width: min(680px, calc(100vw - 40px)); flex-direction: row; align-items: stretch; }
+  .pop-main { flex: 1.55; min-width: 0; }
+  .pop-side { flex: 1; min-width: 0; border-inline-start: 1px solid var(--line); padding-inline-start: 14px; }
+  .times { border-top: 0; padding-top: 0; }
+  .hour-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 699px) {
+  .cal-pop { gap: 6px; }
+  .cal-head { margin-bottom: 4px; }
+  .cal-day { min-height: 46px; padding-bottom: 6px; }
+  .cal-legend, .chosen { display: none; }
+  .times-title { font-size: 15px; }
+  .heb-full { font-weight: 400; }
+  .hour-grid { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
+  .sub-label { margin: 6px 0 3px; }
+  .pop-foot { padding-top: 8px; }
+}
+@media (min-width: 700px) { .heb-full { display: block; font-weight: 400; font-size: 14px; } }
+.min-grid .time bdi { unicode-bidi: isolate; direction: ltr; }
