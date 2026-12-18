@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase, type CollectionItem } from './supabase'
 import PickupSlots from './PickupSlots'
+import ReadyBoxes from './ReadyBoxes'
 import { AddDessert, EditDessert, stripContains, type Details } from './DessertForms'
 
 type Draft = { price: string; listed: boolean }
@@ -157,7 +158,7 @@ export default function CollectionScreen() {
         </p>
 
         {items[0] && <p className="sub">{items[0].collection_name}</p>}
-        <p className="small">כאן מוסיפים ועורכים קינוחים, משנים מחיר שבועי, מסתירים או מציגים קינוח, מעדכנים מלאי ומנהלים מועדי איסוף. כל שינוי במלאי נרשם ביומן תנועות המלאי.</p>
+        <p className="small">כאן מוסיפים ועורכים קינוחים, משנים מחיר שבועי, מסתירים או מציגים קינוח, מעדכנים מלאי, ומנהלים מארזים מוכנים ומועדי איסוף. כל שינוי במלאי נרשם ביומן תנועות המלאי.</p>
 
         {!loading && !loadError && !adding && (
           <button className="add-btn" onClick={() => { setAdding(true); setNotice(null) }}>+ הוספת קינוח</button>
@@ -326,6 +327,7 @@ export default function CollectionScreen() {
           })}
         </div>
 
+        {!loading && !loadError && items.length > 0 && <ReadyBoxes items={items} />}
         {!loading && !loadError && items.length > 0 && <PickupSlots />}
 
         {!loading && !loadError && items.length > 0 && (

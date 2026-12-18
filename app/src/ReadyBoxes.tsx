@@ -1,0 +1,199 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase, type CollectionItem } from './supabase'
+
+type BoxItem = { collection_item_id: number; quantity: number }
+type Box = { id: number; name: string; description: string; size: number; box_price: number; is_listed: boolean; items: BoxItem[]; active_orders: number }
+type Draft = { id: number | null; name: string; description: string; size: 6 | 12; price: string; listed: boolean; qty: Record<number, number>; priceChecked: boolean }
+
+const money = (n: number) => `${Number(n).toLocaleString('he-IL')} ₪`
+const itemName = (it: CollectionItem | undefined) => (!it ? 'קינוח' : it.is_secret ? `טעימה סודית (${it.dessert_name})` : it.display_name)
+
+function toDraft(b: Box | null): Draft {
+  if (!b) return { id: null, name: '', description: '', size: 6, price: '', listed: true, qty: {}, priceChecked: false }
+  return {
+    id: b.id, name: b.name, description: b.description, size: b.size === 12 ? 12 : 6, price: String(b.box_price), listed: b.is_listed,
+    qty: Object.fromEntries(b.items.map(i => [i.collection_item_id, i.quantity])), priceChecked: false,
+  }
+}
+const sameComposition = (a: Record<number, number>, b: Record<number, number>) => {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+  for (const k of keys) if ((a[Number(k)] ?? 0) !== (b[Number(k)] ?? 0)) return false
+  return true
+}
+
+export default function ReadyBoxes({ items }: { items: CollectionItem[] }) {
+  const [boxes, setBoxes] = useState<Box[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [toggling, setToggling] = useState<number | null>(null)
+
+  const byId = new Map(items.map(i => [i.id, i]))
+
+  const load = useCallback(async () => {
+    if (!supabase) return
+    setLoading(true)
+    setLoadError(null)
+    const { data, error } = await supabase.rpc('demo_ready_boxes')
+    if (error) setLoadError(`לא הצלחנו לקרוא את המארזים: ${error.message}`)
+    else setBoxes((data ?? []) as Box[])
+    setLoading(false)
+  }, [])
+  useEffect(() => { if (supabase) void load(); else setLoading(false) }, [load])
+
+  const original = draft?.id ? boxes.find(b => b.id === draft.id) ?? null : null
+  const total = draft ? Object.values(draft.qty).reduce((a, b) => a + b, 0) : 0
+  const compositionChanged = !!draft && !!original && !sameComposition(draft.qty, toDraft(original).qty)
+  const priceChanged = !!draft && !!original && Number(draft.price) !== Number(original.box_price)
+  const needPriceCheck = compositionChanged && !priceChanged
+  const priceN = Number(draft?.price)
+  const errors = draft
+    ? [
+        draft.name.trim().length < 2 ? 'צריך שם למארז (לפחות 2 תווים).' : null,
+        draft.price.trim() === '' || !Number.isFinite(priceN) || priceN < 0 || priceN > 2000 ? 'צריך מחיר תקין למארז (עד 2,000 ₪).' : null,
+        total !== draft.size ? `ההרכב צריך להגיע בדיוק ל־${draft.size} יחידות (כרגע ${total}).` : null,
+        needPriceCheck && !draft.priceChecked ? 'ההרכב השתנה: צריך לקבוע מחיר חדש, או לסמן שהמחיר הנוכחי נכון.' : null,
+      ].filter(Boolean) as string[]
+    : []
+
+  const setQty = (id: number, n: number) => setDraft(d => (d ? { ...d, qty: { ...d.qty, [id]: Math.max(0, n) }, priceChecked: false } : d))
+
+  const save = async () => {
+    if (!draft || errors.length || !supabase) return
+    setSaving(true)
+    setSaveError(null)
+    const payload = Object.entries(draft.qty).filter(([, q]) => q > 0).map(([id, q]) => ({ collection_item_id: Number(id), quantity: q }))
+    const { data, error } = await supabase.rpc('demo_save_ready_box', {
+      p_id: draft.id, p_name: draft.name, p_description: draft.description, p_size: draft.size,
+      p_price: priceN, p_is_listed: draft.listed, p_items: payload,
+    })
+    const row = (Array.isArray(data) ? data[0] : data) as Box | undefined
+    setSaving(false)
+    if (error || !row) { setSaveError(error?.message ?? 'המארז לא נשמר.'); return }
+    setBoxes(list => (list.some(b => b.id === row.id) ? list.map(b => (b.id === row.id ? row : b)) : [...list, row]))
+    setNotice(draft.id ? `נשמר: ${row.name}` : `נוסף מארז: ${row.name}`)
+    setDraft(null)
+  }
+
+  const toggle = async (b: Box) => {
+    if (!supabase) return
+    setToggling(b.id)
+    const { data, error } = await supabase.rpc('demo_set_ready_box_listed', { p_id: b.id, p_is_listed: !b.is_listed })
+    const row = (Array.isArray(data) ? data[0] : data) as Box | undefined
+    setToggling(null)
+    if (error || !row) { setNotice(`לא נשמר: ${error?.message ?? 'שגיאה'}`); return }
+    setBoxes(list => list.map(x => (x.id === row.id ? row : x)))
+  }
+
+  const editor = draft && (
+    <form className="card box-edit" onSubmit={e => { e.preventDefault(); void save() }} noValidate aria-labelledby="box-edit-title">
+      <h3 id="box-edit-title">{draft.id ? `עריכת המארז "${original?.name ?? ''}"` : 'מארז חדש'}</h3>
+      <label htmlFor="box-name">שם המארז *</label>
+      <input id="box-name" type="text" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} />
+      <label htmlFor="box-desc">תיאור</label>
+      <textarea id="box-desc" rows={2} value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} />
+
+      <fieldset className="size-pick">
+        <legend>גודל המארז</legend>
+        {[6, 12].map(n => (
+          <label key={n} className="check">
+            <input type="radio" name="box-size" checked={draft.size === n} onChange={() => setDraft({ ...draft, size: n as 6 | 12, priceChecked: false })} />
+            {n} יחידות
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset className="compo">
+        <legend>הרכב <span className={`count${total === draft.size ? ' ok' : ''}`} aria-live="polite">נבחרו {total} מתוך {draft.size}</span></legend>
+        {items.map(it => {
+          const q = draft.qty[it.id] ?? 0
+          const short = q > 0 && it.available_quantity < q
+          return (
+            <div key={it.id} className="compo-row">
+              <span className="compo-name">
+                {itemName(it)}
+                {short && <span className="small warn"> · במלאי רק {it.available_quantity}</span>}
+                {!it.is_listed && <span className="small"> · מוסתר בתפריט</span>}
+              </span>
+              <div className="stepper" role="group" aria-label={`כמות ${itemName(it)}`}>
+                <button type="button" className="secondary" onClick={() => setQty(it.id, q - 1)} disabled={q === 0} aria-label={`פחות ${itemName(it)}`}>−</button>
+                <output aria-live="polite">{q}</output>
+                <button type="button" className="secondary" onClick={() => setQty(it.id, q + 1)} disabled={total >= draft.size} aria-label={`עוד ${itemName(it)}`}>+</button>
+              </div>
+            </div>
+          )
+        })}
+      </fieldset>
+
+      <label htmlFor="box-price">מחיר המארז (₪) *</label>
+      <input id="box-price" type="number" inputMode="decimal" min={0} max={2000} step="0.5" value={draft.price}
+        className={needPriceCheck ? 'attention' : undefined}
+        onChange={e => setDraft({ ...draft, price: e.target.value })} />
+      {needPriceCheck && (
+        <label className="check">
+          <input type="checkbox" checked={draft.priceChecked} onChange={e => setDraft({ ...draft, priceChecked: e.target.checked })} />
+          ההרכב השתנה. בדקתי, והמחיר {draft.price ? money(Number(draft.price)) : ''} נכון להרכב החדש
+        </label>
+      )}
+      <label className="check">
+        <input type="checkbox" checked={draft.listed} onChange={e => setDraft({ ...draft, listed: e.target.checked })} />
+        מוצג ללקוחות
+      </label>
+
+      {errors.length > 0 && (
+        <ul className="field-error errs">{errors.map(e => <li key={e}>{e}</li>)}</ul>
+      )}
+      <div className="actions">
+        <button type="submit" disabled={saving || errors.length > 0}>{saving ? 'שומרת…' : draft.id ? 'שמירת המארז' : 'הוספת המארז'}</button>
+        <button type="button" className="secondary" onClick={() => { setDraft(null); setSaveError(null) }} disabled={saving}>ביטול</button>
+      </div>
+      <p className="save-status" role="status">{saveError && <span className="field-error">לא נשמר: {saveError}</span>}</p>
+    </form>
+  )
+
+  return (
+    <section className="card boxes" aria-labelledby="boxes-title">
+      <h2 id="boxes-title">מארזים מוכנים</h2>
+      <p className="small">מארז בהרכב קבוע ובמחיר משלו. המחיר נקבע ידנית ולא מחושב מהקינוחים. מארזים לא נמחקים, רק מוסתרים.</p>
+      {loading && <p role="status">טוענת את המארזים…</p>}
+      {loadError && <div role="alert"><p className="field-error">{loadError}</p><button onClick={() => void load()}>לנסות שוב</button></div>}
+      {notice && <p className="notice-ok" role="status">{notice}</p>}
+
+      {draft && !draft.id && editor}
+
+      <ul className="box-list">
+        {boxes.map(b => (
+          <li key={b.id} className={b.is_listed ? '' : 'muted'}>
+            {draft?.id === b.id ? editor : (
+              <>
+                <div className="box-head">
+                  <strong>{b.name}</strong>
+                  <span className="pill">{b.size} יחידות</span>
+                  <span className={`pill${b.is_listed ? '' : ' sold'}`}>{b.is_listed ? 'מוצג' : 'מוסתר'}</span>
+                  <strong className="box-price">{money(b.box_price)}</strong>
+                </div>
+                <p className="small">
+                  {b.items.map(i => `${i.quantity} ${itemName(byId.get(i.collection_item_id))}`).join(' · ')}
+                  {b.active_orders > 0 && ` · הזמנות: ${b.active_orders}`}
+                </p>
+                <div className="actions">
+                  <button className="secondary" onClick={() => { setDraft(toDraft(b)); setNotice(null); setSaveError(null) }} disabled={!!draft}>עריכה</button>
+                  <button className="secondary" onClick={() => void toggle(b)} disabled={toggling === b.id || !!draft}>
+                    {toggling === b.id ? 'שומרת…' : b.is_listed ? 'הסתרה מלקוחות' : 'הצגה ללקוחות'}
+                  </button>
+                </div>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      {!draft && !loading && !loadError && (
+        <button onClick={() => { setDraft(toDraft(null)); setNotice(null); setSaveError(null) }}>+ מארז חדש</button>
+      )}
+    </section>
+  )
+}
