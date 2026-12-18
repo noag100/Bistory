@@ -132,14 +132,6 @@ export default function PickupSlots() {
     slots.filter(sl => israelDate(new Date(sl.pickup_at)) === newDay).map(sl => fmtTime(sl.pickup_at)),
   )
   const dayTimes = newDay ? timesFor(newDay).filter(t => israelTime(newDay, t).getTime() > Date.now()) : []
-  const freeTimes = dayTimes.filter(t => !takenTimes.has(t))
-  const dayHours = [...new Set(dayTimes.map(t => t.slice(0, 2)))]
-  const selHour = newTime.slice(0, 2)
-  const selMin = newTime.slice(3, 5)
-  const pickHour = (h: string) => {
-    const first = freeTimes.find(t => t.startsWith(h + ':'))
-    if (first) { setNewTime(first); setAddMsg(null) } // ‎:00 אם פנוי, אחרת ‎:30
-  }
 
   // ימי החודש המוצג, מסודרים בשבועות שמתחילים ביום ראשון
   const firstDow = new Date(Date.UTC(view.y, view.m, 1)).getUTCDay()
@@ -272,14 +264,13 @@ export default function PickupSlots() {
 
         {open && (
           <div ref={popRef} className="cal-pop" role="dialog" aria-modal="false" aria-label="בחירת מועד איסוף">
-            <div className="pop-main">
             <div className="cal-head">
-              <button type="button" className="secondary cal-nav" onClick={() => moveMonth(-1)} disabled={!canPrev} aria-label="החודש הקודם">›</button>
+              <button type="button" className="cal-nav" onClick={() => moveMonth(-1)} disabled={!canPrev} aria-label="החודש הקודם">›</button>
               <div className="cal-title" aria-live="polite">
                 <strong>{MONTHS[view.m]} {view.y}</strong>
                 <span>{hebMonths}</span>
               </div>
-              <button type="button" className="secondary cal-nav" onClick={() => moveMonth(1)} disabled={!canNext} aria-label="החודש הבא">‹</button>
+              <button type="button" className="cal-nav" onClick={() => moveMonth(1)} disabled={!canNext} aria-label="החודש הבא">‹</button>
             </div>
             <div className="cal-grid" role="grid">
               <div role="row" className="cal-row">
@@ -302,16 +293,20 @@ export default function PickupSlots() {
                       <span key={day} role="gridcell">
                         <button
                           type="button"
-                          className={`cal-day${day === newDay ? ' sel' : ''}${day === today ? ' today' : ''}${sat ? ' sat' : ''}`}
+                          className={`cal-day${day === newDay ? ' sel' : ''}${day === today ? ' today' : ''}${sat ? ' sat' : ''}${count ? ' has' : ''}`}
                           disabled={disabled}
                           aria-pressed={day === newDay}
                           aria-label={label}
                           title={sat ? 'שבת: אין מועדי איסוף' : undefined}
-                          onClick={() => { setNewDay(day); setNewTime(''); setAddMsg(null) }}
+                          onClick={() => {
+                            setNewDay(day)
+                            const free = timesFor(day).filter(t => israelTime(day, t).getTime() > Date.now() && !slots.some(sl => israelDate(new Date(sl.pickup_at)) === day && fmtTime(sl.pickup_at) === t))
+                            setNewTime(t => (free.includes(t) ? t : free.includes('16:00') ? '16:00' : free[0] ?? ''))
+                            setAddMsg(null)
+                          }}
                         >
                           <span className="g">{Number(day.slice(8))}</span>
-                          <span className="h">{heb.dayNum === 1 ? `${heb.day} ${heb.month}` : heb.day}</span>
-                          {count > 0 && <span className="cal-dot" aria-hidden="true" />}
+                          <span className="h">{heb.day}</span>
                         </button>
                       </span>
                     )
@@ -319,68 +314,25 @@ export default function PickupSlots() {
                 </div>
               ))}
             </div>
-            <p className="small cal-legend"><span className="cal-dot" aria-hidden="true" /> יש כבר מועד ביום הזה</p>
 
-            </div>
-            <div className="pop-side">
-            {!newDay && <p className="small pick-hint">בוחרים יום בלוח, ואז שעה.</p>}
-            {newDay && (
-              <div className="times" role="group" aria-label={`שעה ל${dayLabel(newDay)}`}>
-                <p className="times-title">{dayLabel(newDay)} <span className="heb-full">· {hebrewFull(newDay)}</span></p>
-                {dayTimes.length === 0 && <p className="small">אין שעות פנויות ביום הזה.</p>}
-                {dayHours.length > 0 && (
-                  <>
-                    <p className="sub-label" id="hour-label">שעה</p>
-                    <div className="hour-grid" role="group" aria-labelledby="hour-label">
-                      {dayHours.map(h => {
-                        const free = freeTimes.some(t => t.startsWith(h + ':'))
-                        return (
-                          <button
-                            type="button"
-                            key={h}
-                            className={`time${h === selHour ? ' sel' : ''}`}
-                            aria-pressed={h === selHour}
-                            aria-label={`${h}:00 עד ${h}:30`}
-                            disabled={!free}
-                            onClick={() => pickHour(h)}
-                          >
-                            {Number(h)}
-                          </button>
-                        )
-                      })}
-                    </div>
-                    <p className="sub-label" id="min-label">דקות</p>
-                    <div className="min-grid" role="group" aria-labelledby="min-label">
-                      {['00', '30'].map(m => {
-                        const t = `${selHour}:${m}`
-                        const ok = !!selHour && freeTimes.includes(t)
-                        return (
-                          <button
-                            type="button"
-                            key={m}
-                            className={`time${ok && m === selMin ? ' sel' : ''}`}
-                            aria-pressed={ok && m === selMin}
-                            disabled={!ok}
-                            title={selHour && dayTimes.includes(t) && takenTimes.has(t) ? 'כבר קיים מועד בשעה הזו' : undefined}
-                            onClick={() => { setNewTime(t); setAddMsg(null) }}
-                          >
-                            <bdi dir="ltr">{selHour || '--'}:{m}</bdi>
-                          </button>
-                        )
-                      })}
-                    </div>
-                    {picked && !addError && <p className="chosen" aria-live="polite">נבחר: <strong dir="ltr">{newTime}</strong></p>}
-                  </>
-                )}
-              </div>
-            )}
-            <div className="pop-foot">
+            <div className="pop-time">
+              <label htmlFor="new-slot-time">שעה</label>
+              <select
+                id="new-slot-time"
+                value={newTime}
+                disabled={!newDay}
+                onChange={e => { setNewTime(e.target.value); setAddMsg(null) }}
+              >
+                {!newDay && <option value="">בחרי יום</option>}
+                {dayTimes.map(t => (
+                  <option key={t} value={t} disabled={takenTimes.has(t)}>{t}{takenTimes.has(t) ? ' (קיים)' : ''}</option>
+                ))}
+              </select>
               <button type="button" onClick={() => void add()} disabled={!picked || !!addError || adding}>
-                {adding ? 'מוסיפה…' : 'הוספת המועד'}
+                {adding ? 'מוסיפה…' : 'אישור'}
               </button>
-              <button type="button" className="secondary" onClick={() => { setOpen(false); fieldRef.current?.focus() }}>סגירה</button>
             </div>
-            </div>
+            <button type="button" className="pop-close" onClick={() => { setOpen(false); fieldRef.current?.focus() }}>סגירה</button>
           </div>
         )}
       </div>
