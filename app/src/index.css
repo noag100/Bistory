@@ -338,3 +338,4 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--berry); outline
 button.danger { border-color: var(--berry); color: var(--berry); }
 button.danger-solid { background: var(--berry); border-color: var(--berry); color: #fff; }
 .confirm p { margin: 0 0 4px; }
+.row-msg { margin: 8px 0 0; padding: 6px 10px; font-size: 15px; }

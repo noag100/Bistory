@@ -81,6 +81,7 @@ export default function OrdersScreen() {
     setOrders(list => list.map(x => (x.id === row.id ? row : x)))
     setStatusDraft(d => { const n = { ...d }; delete n[row.id]; return n })
     setConfirmCancel(null)
+    setOpen(null)
     setMsg(m => ({ ...m, [o.id]: { ok: true, text: okText(row) } }))
   }
 
@@ -153,12 +154,13 @@ export default function OrdersScreen() {
                     aria-expanded={isOpen}
                     aria-controls={`order-${o.id}`}
                     aria-label={`${isOpen ? 'סגירת' : 'פרטי'} הזמנה ${o.id}`}
-                    onClick={() => { setOpen(isOpen ? null : o.id); setConfirmCancel(null) }}
+                    onClick={() => { setOpen(isOpen ? null : o.id); setConfirmCancel(null); setMsg(x => { const n = { ...x }; delete n[o.id]; return n }) }}
                   >
                     {isOpen ? 'סגירה' : 'פרטים'}
                   </button>
                 </div>
 
+                {!isOpen && m?.ok && m.text && <p className="notice-ok row-msg" role="status">{m.text}</p>}
                 {isOpen && (
                   <div className="d-body" id={`order-${o.id}`}>
                     <ul className="items">
