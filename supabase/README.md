@@ -58,3 +58,6 @@ profiles — משתמשות; desserts — קינוחים; collections — קול
 
 ## גישה זמנית — 16.12.2026
 נוסף migrations/202612160001_demo_collection_access.sql: שתי פעולות זמניות למסך ניהול קולקציה בלי כניסה (פירוט בתכנון הטבלאות.md). המשתמשת מריצה אותו ב־SQL Editor. ההסרה: temporary/drop_demo_collection_access.sql.
+
+## עדכון מלאי — 18.12.2026
+נוסף migrations/202612180001_demo_stock_update.sql (demo_set_stock, demo_stock_history). המשתמשת מריצה אותו ב־SQL Editor; בסוף ההרצה מוצגת בדיקה: מלאי זמין מול סכום התנועות לכל קינוח. קובץ ההסרה עודכן.

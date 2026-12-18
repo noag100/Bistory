@@ -3,6 +3,21 @@ import { configError, supabase, type CollectionItem } from './supabase'
 
 type Draft = { price: string; listed: boolean }
 type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'error'; message: string }
+type StockState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; delta: number } | { kind: 'error'; message: string }
+type Movement = { created_at: string; quantity_delta: number; reason: string }
+
+const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`)
+const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
+const when = (iso: string) => new Date(iso).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })
+
+function stockError(value: string): string | null {
+  if (value.trim() === '') return 'צריך למלא כמות.'
+  const n = Number(value)
+  if (!Number.isInteger(n)) return 'הכמות צריכה להיות מספר שלם.'
+  if (n < 0) return 'הכמות לא יכולה להיות שלילית.'
+  if (n > 999) return 'הכמות גבוהה מדי (עד 999).'
+  return null
+}
 
 const money = (n: number) => `${Number(n).toLocaleString('he-IL')} ₪`
 
@@ -20,6 +35,10 @@ export default function CollectionScreen() {
   const [items, setItems] = useState<CollectionItem[]>([])
   const [drafts, setDrafts] = useState<Record<number, Draft>>({})
   const [saves, setSaves] = useState<Record<number, SaveState>>({})
+  const [stockDrafts, setStockDrafts] = useState<Record<number, string>>({})
+  const [stockKeys, setStockKeys] = useState<Record<number, string>>({})
+  const [stockStates, setStockStates] = useState<Record<number, StockState>>({})
+  const [history, setHistory] = useState<Record<number, Movement[] | 'loading' | 'error'>>({})
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(configError)
 
@@ -35,6 +54,9 @@ export default function CollectionScreen() {
       setItems(rows)
       setDrafts(Object.fromEntries(rows.map(r => [r.id, { price: String(r.weekly_price), listed: r.is_listed }])))
       setSaves({})
+      setStockDrafts(Object.fromEntries(rows.map(r => [r.id, String(r.available_quantity)])))
+      setStockStates({})
+      setHistory({})
     }
     setLoading(false)
   }, [])
@@ -69,6 +91,44 @@ export default function CollectionScreen() {
     setSaves(s => ({ ...s, [row.id]: { kind: 'saved' } }))
   }
 
+  const loadHistory = async (id: number) => {
+    if (!supabase) return
+    setHistory(h => ({ ...h, [id]: 'loading' }))
+    const { data, error } = await supabase.rpc('demo_stock_history', { p_id: id })
+    setHistory(h => ({ ...h, [id]: error ? 'error' : ((data ?? []) as Movement[]) }))
+  }
+
+  const updateStockDraft = (id: number, value: string) => {
+    setStockDrafts(d => ({ ...d, [id]: value }))
+    setStockKeys(k => ({ ...k, [id]: newKey() }))
+    setStockStates(s => ({ ...s, [id]: { kind: 'idle' } }))
+  }
+
+  const saveStock = async (item: CollectionItem) => {
+    const value = stockDrafts[item.id]
+    if (stockError(value) || !supabase) return
+    const key = stockKeys[item.id] ?? newKey()
+    setStockKeys(k => ({ ...k, [item.id]: key }))
+    setStockStates(s => ({ ...s, [item.id]: { kind: 'saving' } }))
+    const { data, error } = await supabase.rpc('demo_set_stock', {
+      p_id: item.id,
+      p_new_quantity: Number(value),
+      p_operation_key: key,
+    })
+    const row = (Array.isArray(data) ? data[0] : data) as CollectionItem | undefined
+    if (error || !row) {
+      // אותו מספר פעולה נשאר, כך שניסיון חוזר לא יירשם פעמיים.
+      setStockStates(s => ({ ...s, [item.id]: { kind: 'error', message: error?.message ?? 'המלאי לא עודכן.' } }))
+      return
+    }
+    const delta = row.available_quantity - item.available_quantity
+    setItems(list => list.map(i => (i.id === row.id ? { ...i, available_quantity: row.available_quantity } : i)))
+    setStockDrafts(d => ({ ...d, [row.id]: String(row.available_quantity) }))
+    setStockKeys(k => ({ ...k, [row.id]: newKey() }))
+    setStockStates(s => ({ ...s, [row.id]: { kind: 'saved', delta } }))
+    if (history[row.id]) void loadHistory(row.id)
+  }
+
   return (
     <>
       <header className="top">
@@ -88,7 +148,7 @@ export default function CollectionScreen() {
         </p>
 
         {items[0] && <p className="sub">{items[0].collection_name}</p>}
-        <p className="small">כאן משנים מחיר שבועי ומסתירים או מציגים קינוח. עדכון המלאי ייבנה בצעד הבא, כדי שיירשם גם ביומן תנועות המלאי.</p>
+        <p className="small">כאן משנים מחיר שבועי, מסתירים או מציגים קינוח, ומעדכנים מלאי. כל שינוי במלאי נרשם ביומן תנועות המלאי.</p>
 
         {loading && <p role="status">טוענת את הקינוחים מהמסד…</p>}
 
@@ -134,10 +194,6 @@ export default function CollectionScreen() {
                 />
                 {err && <p id={`${priceId}-err`} className="field-error">{err}</p>}
 
-                <p className="stock">
-                  מלאי זמין: <strong>{item.available_quantity}</strong>
-                  {item.available_quantity === 0 && <span className="pill sold">אזל</span>}
-                </p>
 
                 <label className="check">
                   <input type="checkbox" checked={draft.listed} onChange={e => update(item.id, { listed: e.target.checked })} />
@@ -158,6 +214,68 @@ export default function CollectionScreen() {
                   {state.kind === 'saved' && `נשמר במסד · ${money(item.weekly_price)} · ${item.is_listed ? 'מוצג' : 'מוסתר'}`}
                   {state.kind === 'error' && <span className="field-error">לא נשמר: {state.message}</span>}
                 </p>
+
+                <section className="stock-box" aria-labelledby={`stock-title-${item.id}`}>
+                  <h3 id={`stock-title-${item.id}`}>
+                    מלאי
+                    {item.available_quantity === 0 && <span className="pill sold">אזל</span>}
+                  </h3>
+                  {(() => {
+                    const sDraft = stockDrafts[item.id] ?? String(item.available_quantity)
+                    const sErr = stockError(sDraft)
+                    const sDirty = sDraft !== String(item.available_quantity)
+                    const sState = stockStates[item.id] ?? { kind: 'idle' }
+                    const stockId = `stock-${item.id}`
+                    const h = history[item.id]
+                    return (
+                      <>
+                        <label htmlFor={stockId}>מלאי זמין (יחידות)</label>
+                        <div className="row">
+                          <input
+                            id={stockId}
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            max={999}
+                            step={1}
+                            value={sDraft}
+                            aria-invalid={sErr ? true : undefined}
+                            aria-describedby={sErr ? `${stockId}-err` : undefined}
+                            onChange={e => updateStockDraft(item.id, e.target.value)}
+                          />
+                          <button onClick={() => void saveStock(item)} disabled={!sDirty || !!sErr || sState.kind === 'saving'}>
+                            {sState.kind === 'saving' ? 'מעדכנת…' : 'עדכון מלאי'}
+                          </button>
+                        </div>
+                        {sErr && <p id={`${stockId}-err`} className="field-error">{sErr}</p>}
+                        {sDirty && !sErr && (
+                          <p className="small">ייכתב ביומן: {signed(Number(sDraft) - item.available_quantity)} יחידות</p>
+                        )}
+                        <p className="save-status" role="status">
+                          {sState.kind === 'saved' &&
+                            (sState.delta === 0 ? 'אין שינוי במלאי.' : `נשמר במסד ונרשם ביומן: ${signed(sState.delta)} · מלאי זמין ${item.available_quantity}`)}
+                          {sState.kind === 'error' && <span className="field-error">המלאי לא עודכן: {sState.message}</span>}
+                        </p>
+                        <details onToggle={e => { if ((e.target as HTMLDetailsElement).open && !h) void loadHistory(item.id) }}>
+                          <summary>שינויים אחרונים ביומן</summary>
+                          {h === 'loading' && <p className="small">טוענת…</p>}
+                          {h === 'error' && <p className="field-error">לא הצלחנו לטעון את היומן.</p>}
+                          {Array.isArray(h) && h.length === 0 && <p className="small">אין עדיין תנועות.</p>}
+                          {Array.isArray(h) && h.length > 0 && (
+                            <ul className="history">
+                              {h.map((m, i) => (
+                                <li key={i}>
+                                  <strong dir="ltr">{signed(m.quantity_delta)}</strong> · {m.reason}
+                                  <span className="small"> · {when(m.created_at)}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </details>
+                      </>
+                    )
+                  })()}
+                </section>
               </article>
             )
           })}
