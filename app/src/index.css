@@ -109,3 +109,20 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--berry); out
   main { padding: 16px 14px; }
   .logo { height: 80px; }
 }
+
+/* מלאי ויומן תנועות */
+.stock-box { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 6px; }
+h3 { font-size: 18px; margin: 6px 0 0; display: flex; align-items: center; gap: 8px; }
+.row { display: flex; gap: 8px; align-items: stretch; }
+.row input { flex: 1; min-width: 0; }
+.row button { flex: none; }
+input[type='number'] { min-height: 44px; }
+details { margin-top: 6px; }
+summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 500; }
+summary:focus-visible { outline: 3px solid var(--berry); outline-offset: 2px; }
+.history { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+.history li { padding: 6px 0; border-bottom: 1px dashed var(--line); }
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: '◂'; display: inline-block; margin-inline-end: 8px; transition: transform 0.15s; }
+details[open] > summary::before { transform: rotate(-90deg); }
