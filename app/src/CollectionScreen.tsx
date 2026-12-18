@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase, type CollectionItem } from './supabase'
 import PickupSlots from './PickupSlots'
+import { AddDessert, EditDessert, type Details } from './DessertForms'
 
 type Draft = { price: string; listed: boolean }
 type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'error'; message: string }
@@ -39,6 +40,10 @@ export default function CollectionScreen() {
   const [stockDrafts, setStockDrafts] = useState<Record<number, string>>({})
   const [stockKeys, setStockKeys] = useState<Record<number, string>>({})
   const [stockStates, setStockStates] = useState<Record<number, StockState>>({})
+  const [details, setDetails] = useState<Record<number, Details>>({})
+  const [editing, setEditing] = useState<number | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const [history, setHistory] = useState<Record<number, Movement[] | 'loading' | 'error'>>({})
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(configError)
@@ -47,7 +52,10 @@ export default function CollectionScreen() {
     if (!supabase) return
     setLoading(true)
     setLoadError(null)
-    const { data, error } = await supabase.rpc('demo_collection_items')
+    const [{ data, error }, det] = await Promise.all([supabase.rpc('demo_collection_items'), supabase.rpc('demo_dessert_details')])
+    if (!det.error) {
+      setDetails(Object.fromEntries(((det.data ?? []) as ({ id: number } & Details)[]).map(d => [d.id, { description: d.description, ingredients: d.ingredients }])))
+    }
     if (error) {
       setLoadError(`לא הצלחנו לקרוא את הקינוחים מהמסד: ${error.message}`)
     } else {
@@ -149,7 +157,25 @@ export default function CollectionScreen() {
         </p>
 
         {items[0] && <p className="sub">{items[0].collection_name}</p>}
-        <p className="small">כאן משנים מחיר שבועי, מסתירים או מציגים קינוח, מעדכנים מלאי ומנהלים מועדי איסוף. כל שינוי במלאי נרשם ביומן תנועות המלאי.</p>
+        <p className="small">כאן מוסיפים ועורכים קינוחים, משנים מחיר שבועי, מסתירים או מציגים קינוח, מעדכנים מלאי ומנהלים מועדי איסוף. כל שינוי במלאי נרשם ביומן תנועות המלאי.</p>
+
+        {!loading && !loadError && !adding && (
+          <button className="add-btn" onClick={() => { setAdding(true); setNotice(null) }}>+ הוספת קינוח</button>
+        )}
+        {adding && (
+          <AddDessert
+            onCancel={() => setAdding(false)}
+            onAdded={(row, d) => {
+              setItems(list => [...list, row])
+              setDetails(x => ({ ...x, [row.id]: d }))
+              setDrafts(x => ({ ...x, [row.id]: { price: String(row.weekly_price), listed: row.is_listed } }))
+              setStockDrafts(x => ({ ...x, [row.id]: String(row.available_quantity) }))
+              setAdding(false)
+              setNotice(`נוסף לקולקציה: ${row.display_name}`)
+            }}
+          />
+        )}
+        {notice && <p className="notice-ok" role="status">{notice}</p>}
 
         {loading && <p role="status">טוענת את הקינוחים מהמסד…</p>}
 
@@ -179,6 +205,24 @@ export default function CollectionScreen() {
                   {item.is_secret && <span className="pill">סודי</span>}
                 </h2>
                 {item.is_secret && <p className="small">בפועל: {item.dessert_name}. ללקוחות מוצג רק "טעימה סודית".</p>}
+                {editing === item.id ? (
+                  <EditDessert
+                    item={item}
+                    details={details[item.id] ?? { description: '', ingredients: '' }}
+                    onCancel={() => setEditing(null)}
+                    onSaved={(row, d) => {
+                      setItems(list => list.map(i => (i.id === row.id ? { ...i, display_name: row.display_name, dessert_name: row.dessert_name } : i)))
+                      setDetails(x => ({ ...x, [row.id]: d }))
+                      setEditing(null)
+                    }}
+                  />
+                ) : (
+                  <div className="details">
+                    {details[item.id]?.description && <p className="small">{details[item.id].description}</p>}
+                    {details[item.id]?.ingredients && <p className="small"><strong>רכיבים:</strong> {details[item.id].ingredients}</p>}
+                    <button className="link-btn" onClick={() => setEditing(item.id)} aria-label={`עריכת פרטים: ${item.display_name}`}>עריכת פרטים</button>
+                  </div>
+                )}
 
                 <label htmlFor={priceId}>מחיר שבועי ליחידה (₪)</label>
                 <input
