@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase, type CollectionItem } from './supabase'
+import PickupSlots from './PickupSlots'
 
 type Draft = { price: string; listed: boolean }
 type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'error'; message: string }
@@ -148,7 +149,7 @@ export default function CollectionScreen() {
         </p>
 
         {items[0] && <p className="sub">{items[0].collection_name}</p>}
-        <p className="small">כאן משנים מחיר שבועי, מסתירים או מציגים קינוח, ומעדכנים מלאי. כל שינוי במלאי נרשם ביומן תנועות המלאי.</p>
+        <p className="small">כאן משנים מחיר שבועי, מסתירים או מציגים קינוח, מעדכנים מלאי ומנהלים מועדי איסוף. כל שינוי במלאי נרשם ביומן תנועות המלאי.</p>
 
         {loading && <p role="status">טוענת את הקינוחים מהמסד…</p>}
 
@@ -280,6 +281,8 @@ export default function CollectionScreen() {
             )
           })}
         </div>
+
+        {!loading && !loadError && items.length > 0 && <PickupSlots />}
 
         {!loading && !loadError && items.length > 0 && (
           <p className="small">

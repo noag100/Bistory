@@ -126,3 +126,23 @@ summary { list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary::before { content: '◂'; display: inline-block; margin-inline-end: 8px; transition: transform 0.15s; }
 details[open] > summary::before { transform: rotate(-90deg); }
+
+/* מועדי איסוף */
+.slots { margin-top: 24px; }
+.slot-list { list-style: none; padding: 0; margin: 12px 0; }
+.slot-list li {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  padding: 10px 0; border-bottom: 1px solid var(--line);
+}
+.slot-list li.muted .slot-when { opacity: 0.6; }
+.slot-when { display: flex; gap: 10px; align-items: baseline; min-width: 170px; }
+.slot-meta { display: flex; gap: 8px; align-items: center; flex: 1; flex-wrap: wrap; }
+.slot-err { width: 100%; }
+input[type='datetime-local'] {
+  font: inherit; display: block; width: 100%; min-height: 44px; padding: 8px 10px;
+  border: 1px solid #af9787; border-radius: 8px; background: white; color: var(--chocolate);
+}
+@media (max-width: 600px) {
+  .slots .row { flex-direction: column; }
+  .slots .row button { width: 100%; }
+}
