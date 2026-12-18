@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import HomeScreen from './HomeScreen'
 import CollectionScreen from './CollectionScreen'
 import ComingSoon from './ComingSoon'
+import OrdersScreen from './OrdersScreen'
 
 // ניתוב פשוט לפי הכתובת (#/...), בלי ספרייה נוספת.
 export const routes = {
@@ -18,7 +19,6 @@ const comingSoon: Record<string, string> = {
   [routes.build]: 'הרכבת מארז',
   [routes.login]: 'כניסה',
   [routes.mine]: 'ההזמנות שלי',
-  [routes.orders]: 'ניהול הזמנות',
   [routes.work]: 'יום העבודה',
 }
 
@@ -33,11 +33,12 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    const title = hash === routes.catalog ? 'ניהול קולקציה' : comingSoon[hash] ?? 'כל ביס אגדה'
+    const title = hash === routes.catalog ? 'ניהול קולקציה' : hash === routes.orders ? 'ניהול הזמנות' : comingSoon[hash] ?? 'כל ביס אגדה'
     document.title = `BISTORY — ${title}`
   }, [hash])
 
   if (hash === routes.catalog) return <CollectionScreen />
+  if (hash === routes.orders) return <OrdersScreen />
   if (comingSoon[hash]) return <ComingSoon title={comingSoon[hash]} admin={hash.startsWith('#/admin')} />
   return <HomeScreen />
 }

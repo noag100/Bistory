@@ -322,3 +322,19 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--berry); outline
   .hero { padding: 24px 18px; }
   .hero h1 { font-size: 34px; }
 }
+
+/* ניהול הזמנות */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; }
+.olist { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-direction: column; gap: 10px; }
+.card.order { padding: 12px 18px; }
+.order h2 { font-size: 19px; margin: 0; flex-wrap: wrap; }
+.pill.paid { background: #e3eedf; color: #335a2c; }
+.pill.st-approved { background: #f3e0e7; color: #862c49; }
+.pill.st-preparing { background: #fbe9d0; color: #7a4a12; }
+.pill.st-ready { background: #e3eedf; color: #335a2c; }
+.pill.st-collected, .pill.st-cancelled { background: #ecdfd3; color: var(--chocolate); }
+.items { margin: 10px 0 6px; padding-inline-start: 20px; }
+.order select { font: inherit; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: #fff; color: var(--chocolate); flex: 1; min-width: 0; }
+button.danger { border-color: var(--berry); color: var(--berry); }
+button.danger-solid { background: var(--berry); border-color: var(--berry); color: #fff; }
+.confirm p { margin: 0 0 4px; }

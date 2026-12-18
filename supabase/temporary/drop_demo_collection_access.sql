@@ -1,4 +1,8 @@
 -- סגירת הגישה הזמנית של מסך "ניהול קולקציה". מריצים כשיש כניסה עם גוגל והרשאות.
+drop function if exists public.demo_cancel_order(bigint);
+drop function if exists public.demo_set_order_paid(bigint, boolean);
+drop function if exists public.demo_set_order_status(bigint, text);
+drop function if exists public.demo_orders();
 drop function if exists public.demo_set_ready_box_listed(bigint, boolean);
 drop function if exists public.demo_save_ready_box(bigint, text, text, integer, numeric, boolean, jsonb);
 drop function if exists public.demo_ready_boxes();
