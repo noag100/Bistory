@@ -8,13 +8,46 @@ const TZ = 'Asia/Jerusalem'
 const fmtDay = (iso: string) => new Date(iso).toLocaleDateString('he-IL', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'numeric' })
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('he-IL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })
 const HOURS_48 = 48 * 60 * 60 * 1000
+const DAYS_AHEAD = 60
+const TIMES = Array.from({ length: 31 }, (_, i) => {
+  const m = 7 * 60 + i * 30 // 07:00 עד 22:00, כל חצי שעה
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+})
+
+// מחזיר את הרגע המדויק של תאריך ושעה בשעון ישראל, בלי קשר לאזור הזמן של המחשב.
+function israelTime(day: string, time: string): Date {
+  const [y, mo, d] = day.split('-').map(Number)
+  const [h, mi] = time.split(':').map(Number)
+  const guess = Date.UTC(y, mo - 1, d, h, mi)
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      .formatToParts(new Date(guess))
+      .map(p => [p.type, p.value]),
+  )
+  const asIsrael = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute)
+  return new Date(guess - (asIsrael - guess))
+}
+
+// הימים הקרובים לפי לוח השנה בישראל: ערך YYYY-MM-DD ותווית בעברית.
+function upcomingDays(): { value: string; label: string }[] {
+  const out: { value: string; label: string }[] = []
+  for (let i = 0; i < DAYS_AHEAD; i++) {
+    const at = new Date(Date.now() + i * 86400000)
+    const value = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
+    const label = (i === 0 ? 'היום, ' : i === 1 ? 'מחר, ' : '') + fmtDay(at.toISOString())
+    out.push({ value, label })
+  }
+  return out
+}
 
 export default function PickupSlots() {
   const [slots, setSlots] = useState<Slot[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [rows, setRows] = useState<Record<number, RowState>>({})
-  const [newAt, setNewAt] = useState('')
+  const [newDay, setNewDay] = useState('')
+  const [newTime, setNewTime] = useState('')
+  const days = upcomingDays()
   const [adding, setAdding] = useState(false)
   const [addMsg, setAddMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -33,14 +66,13 @@ export default function PickupSlots() {
     else setLoading(false)
   }, [load])
 
-  // datetime-local נותן שעה מקומית בלי אזור זמן; הדפדפן ממיר אותה לזמן מלא.
-  const picked = newAt ? new Date(newAt) : null
-  const addError = !newAt
+  const picked = newDay && newTime ? israelTime(newDay, newTime) : null
+  const addError = !picked
     ? null
-    : !picked || Number.isNaN(picked.getTime())
-      ? 'התאריך או השעה לא תקינים.'
-      : picked.getTime() <= Date.now()
-        ? 'המועד צריך להיות בעתיד.'
+    : picked.getTime() <= Date.now()
+      ? 'השעה הזו כבר עברה היום. צריך לבחור שעה מאוחרת יותר.'
+      : slots.some(s => new Date(s.pickup_at).getTime() === picked.getTime())
+        ? 'המועד הזה כבר קיים ברשימה.'
         : null
   const lessThan48 = picked && !addError && picked.getTime() - Date.now() < HOURS_48
 
@@ -55,7 +87,8 @@ export default function PickupSlots() {
     } else {
       setSlots(list => [...list, row].sort((a, b) => a.pickup_at.localeCompare(b.pickup_at)))
       setAddMsg({ ok: true, text: `נוסף מועד: ${fmtDay(row.pickup_at)} ${fmtTime(row.pickup_at)}` })
-      setNewAt('')
+      setNewDay('')
+      setNewTime('')
     }
     setAdding(false)
   }
@@ -121,21 +154,40 @@ export default function PickupSlots() {
       )}
 
       <h3>הוספת מועד</h3>
-      <label htmlFor="new-slot">תאריך ושעה</label>
-      <div className="row">
-        <input
-          id="new-slot"
-          type="datetime-local"
-          value={newAt}
-          step={900}
-          aria-invalid={addError ? true : undefined}
-          aria-describedby={addError ? 'new-slot-err' : undefined}
-          onChange={e => { setNewAt(e.target.value); setAddMsg(null) }}
-        />
-        <button onClick={() => void add()} disabled={!newAt || !!addError || adding}>
+      <div className="pick">
+        <div>
+          <label htmlFor="new-slot-day">יום</label>
+          <select
+            id="new-slot-day"
+            value={newDay}
+            aria-invalid={addError ? true : undefined}
+            aria-describedby={addError ? 'new-slot-err' : undefined}
+            onChange={e => { setNewDay(e.target.value); setAddMsg(null) }}
+          >
+            <option value="">בחירת יום</option>
+            {days.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="new-slot-time">שעה</label>
+          <select
+            id="new-slot-time"
+            value={newTime}
+            aria-invalid={addError ? true : undefined}
+            aria-describedby={addError ? 'new-slot-err' : undefined}
+            onChange={e => { setNewTime(e.target.value); setAddMsg(null) }}
+          >
+            <option value="">בחירת שעה</option>
+            {TIMES.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </div>
+        <button onClick={() => void add()} disabled={!picked || !!addError || adding}>
           {adding ? 'מוסיפה…' : 'הוספת מועד'}
         </button>
       </div>
+      {picked && !addError && (
+        <p className="preview">יתווסף: <strong>{fmtDay(picked.toISOString())}, בשעה {fmtTime(picked.toISOString())}</strong></p>
+      )}
       {addError && <p id="new-slot-err" className="field-error">{addError}</p>}
       {lessThan48 && <p className="small">שימי לב: פחות מ־48 שעות מעכשיו, אז לקוחות כבר לא יוכלו לבחור במועד הזה.</p>}
       <p className="save-status" role="status">

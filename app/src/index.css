@@ -142,7 +142,16 @@ input[type='datetime-local'] {
   font: inherit; display: block; width: 100%; min-height: 44px; padding: 8px 10px;
   border: 1px solid #af9787; border-radius: 8px; background: white; color: var(--chocolate);
 }
+
+/* בחירת יום ושעה */
+.pick { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.pick label { margin-top: 0; }
+select {
+  font: inherit; display: block; width: 100%; min-height: 44px; padding: 8px 10px;
+  border: 1px solid #af9787; border-radius: 8px; background: white; color: var(--chocolate);
+}
+select:focus-visible { outline: 3px solid var(--berry); outline-offset: 2px; }
+.preview { margin: 10px 0 0; }
 @media (max-width: 600px) {
-  .slots .row { flex-direction: column; }
-  .slots .row button { width: 100%; }
+  .pick { grid-template-columns: 1fr; }
 }
