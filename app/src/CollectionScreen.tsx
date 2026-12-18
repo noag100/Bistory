@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase, type CollectionItem } from './supabase'
 import PickupSlots from './PickupSlots'
+import ReadyBoxes from './ReadyBoxes'
 import { AddDessert, EditDessert, stripContains, type Details } from './DessertForms'
 
 type Draft = { price: string; listed: boolean }
@@ -43,6 +44,7 @@ export default function CollectionScreen() {
   const [details, setDetails] = useState<Record<number, Details>>({})
   const [editing, setEditing] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
+  const [open, setOpen] = useState<number | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [history, setHistory] = useState<Record<number, Movement[] | 'loading' | 'error'>>({})
   const [loading, setLoading] = useState(true)
@@ -157,7 +159,7 @@ export default function CollectionScreen() {
         </p>
 
         {items[0] && <p className="sub">{items[0].collection_name}</p>}
-        <p className="small">כאן מוסיפים ועורכים קינוחים, משנים מחיר שבועי, מסתירים או מציגים קינוח, מעדכנים מלאי ומנהלים מועדי איסוף. כל שינוי במלאי נרשם ביומן תנועות המלאי.</p>
+        <p className="small">כאן מוסיפים ועורכים קינוחים, משנים מחיר שבועי, מסתירים או מציגים קינוח, מעדכנים מלאי, ומנהלים מארזים מוכנים ומועדי איסוף. כל שינוי במלאי נרשם ביומן תנועות המלאי.</p>
 
         {!loading && !loadError && !adding && (
           <button className="add-btn" onClick={() => { setAdding(true); setNotice(null) }}>+ הוספת קינוח</button>
@@ -190,7 +192,7 @@ export default function CollectionScreen() {
           <p className="card">אין קינוחים בקולקציה. צריך לבדוק שנתוני הדמה קיימים במסד.</p>
         )}
 
-        <div className="grid">
+        <div className="dlist">
           {items.map(item => {
             const draft = drafts[item.id]
             if (!draft) return null
@@ -199,11 +201,32 @@ export default function CollectionScreen() {
             const state = saves[item.id] ?? { kind: 'idle' }
             const priceId = `price-${item.id}`
             return (
-              <article key={item.id} className={`card${item.is_listed ? '' : ' hidden-item'}`}>
-                <h2>
-                  {item.display_name}
-                  {item.is_secret && <span className="pill">סודי</span>}
-                </h2>
+              <article key={item.id} className={`card dessert${item.is_listed ? '' : ' hidden-item'}${open === item.id ? ' open' : ''}`}>
+                <div className="d-head">
+                  <div className="d-main">
+                    <h2>
+                      {item.display_name}
+                      {item.is_secret && <span className="pill">סודי</span>}
+                    </h2>
+                    <p className="d-meta">
+                      {money(item.weekly_price)} ליחידה
+                      <span aria-hidden="true"> · </span>
+                      {item.available_quantity === 0 ? <span className="pill sold">אזל</span> : `מלאי ${item.available_quantity}`}
+                      <span aria-hidden="true"> · </span>
+                      {item.is_listed ? 'מוצג' : 'מוסתר'}
+                    </p>
+                  </div>
+                  <button
+                    className="secondary"
+                    aria-expanded={open === item.id}
+                    aria-controls={`body-${item.id}`}
+                    onClick={() => { setOpen(open === item.id ? null : item.id); setEditing(null) }}
+                    aria-label={`${open === item.id ? 'סגירת' : 'עריכת'} ${item.display_name}`}
+                  >
+                    {open === item.id ? 'סגירה' : 'עריכה'}
+                  </button>
+                </div>
+                {open === item.id && <div className="d-body" id={`body-${item.id}`}>
                 {item.is_secret && <p className="small">בפועל: {item.dessert_name}. ללקוחות מוצג רק "טעימה סודית".</p>}
                 {editing === item.id ? (
                   <EditDessert
@@ -321,11 +344,13 @@ export default function CollectionScreen() {
                     )
                   })()}
                 </section>
+                </div>}
               </article>
             )
           })}
         </div>
 
+        {!loading && !loadError && items.length > 0 && <ReadyBoxes items={items} />}
         {!loading && !loadError && items.length > 0 && <PickupSlots />}
 
         {!loading && !loadError && items.length > 0 && (
