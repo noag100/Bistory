@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase, type CollectionItem } from './supabase'
 import PickupSlots from './PickupSlots'
-import { AddDessert, EditDessert, type Details } from './DessertForms'
+import { AddDessert, EditDessert, stripContains, type Details } from './DessertForms'
 
 type Draft = { price: string; listed: boolean }
 type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'error'; message: string }
@@ -219,7 +219,7 @@ export default function CollectionScreen() {
                 ) : (
                   <div className="details">
                     {details[item.id]?.description && <p className="small">{details[item.id].description}</p>}
-                    {details[item.id]?.ingredients && <p className="small"><strong>מידע לאלרגנים:</strong> {details[item.id].ingredients}</p>}
+                    {details[item.id]?.ingredients && <p className="small"><strong>מידע לאלרגנים:</strong> מכיל: {stripContains(details[item.id].ingredients)}</p>}
                     <button className="link-btn" onClick={() => setEditing(item.id)} aria-label={`עריכת פרטים: ${item.display_name}`}>עריכת פרטים</button>
                   </div>
                 )}
