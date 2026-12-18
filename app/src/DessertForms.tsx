@@ -90,7 +90,7 @@ export function AddDessert({ onAdded, onCancel }: { onAdded: (row: CollectionIte
         <Field id="add-ingr" label="מידע לאלרגנים" value={ingredients} onChange={setIngredients} error={show(errs.ingredients)} prefix="מכיל:" multiline />
         <div className="two">
           <div><Field id="add-price" label="מחיר שבועי ליחידה (₪)" value={price} onChange={setPrice} error={show(errs.price)} type="number" inputMode="decimal" required /></div>
-          <div><Field id="add-qty" label="כמות התחלתית" value={qty} onChange={setQty} error={show(errs.qty)} type="number" inputMode="numeric" hint="תירשם ביומן המלאי." required /></div>
+          <div><Field id="add-qty" label="כמה יחידות זמינות להזמנה" value={qty} onChange={setQty} error={show(errs.qty)} type="number" inputMode="numeric" hint="מספר היחידות שלקוחות יוכלו להזמין השבוע. נרשם ביומן המלאי." required /></div>
         </div>
         <div className="actions">
           <button type="submit" disabled={saving}>{saving ? 'מוסיפה…' : 'הוספה לקולקציה'}</button>
