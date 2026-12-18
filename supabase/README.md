@@ -61,3 +61,9 @@ profiles — משתמשות; desserts — קינוחים; collections — קול
 
 ## עדכון מלאי — 18.12.2026
 נוסף migrations/202612180001_demo_stock_update.sql (demo_set_stock, demo_stock_history). המשתמשת מריצה אותו ב־SQL Editor; בסוף ההרצה מוצגת בדיקה: מלאי זמין מול סכום התנועות לכל קינוח. קובץ ההסרה עודכן.
+
+## מועדי איסוף — 18.12.2026
+נוסף migrations/202612180002_demo_pickup_slots.sql. בסוף ההרצה מוצגת רשימת המועדים. קובץ ההסרה עודכן.
+
+## מועדי איסוף בלי שבת — 18.12.2026
+נוסף migrations/202612180003_pickup_no_shabbat.sql: demo_add_pickup_slot חוסמת מועד בשבת ומועד ביום שישי אחרי 13:00 (שעון ישראל).
