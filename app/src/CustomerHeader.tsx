@@ -68,6 +68,8 @@ export function Footer({ admin = false }: { admin?: boolean }) {
       <div className="foot-row">
         <span><b dir="ltr">BISTORY</b> · כל ביס אגדה · איסוף עצמי בתיאום מראש</span>
         <span className="foot-links">
+          <a href="/privacy">מדיניות פרטיות</a>
+          <a href="/terms">תנאי שימוש</a>
           <a href="#/accessibility">הצהרת נגישות</a>
           {admin ? <a href="#/">לדף הבית</a> : <a href="#/admin/catalog">לניהול העסק (הדגמה)</a>}
         </span>

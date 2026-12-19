@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import AccessibilityMenu from '../components/AccessibilityMenu'
 
 // דף אודות ציבורי בכתובת /about: של מי המערכת ואיך יוצרים קשר.
-// נפתח ישר מהכתובת, בלי כניסה ובלי התפריטים של המערכת. לא מקושר מהמסכים.
+// נפתח ישר מהכתובת, בלי כניסה ובלי התפריטים של המערכת. לא מקושר מהמסכים. בתחתית: קישורים לדפים המשפטיים ולהצהרת הנגישות.
 const SITE = 'https://bistory-red.vercel.app'
 const NAME = 'BISTORY — כל ביס אגדה'
 const COMPANY = 'BISTORY'
@@ -41,6 +41,10 @@ export default function AboutPage() {
         </p>
 
         <p className="about-links">
+          <a href="/privacy">מדיניות פרטיות</a>
+          <span aria-hidden="true"> · </span>
+          <a href="/terms">תנאי שימוש</a>
+          <span aria-hidden="true"> · </span>
           <a href="/#/accessibility">הצהרת נגישות</a>
         </p>
         <p className="about-copy">© 2026 <bdi dir="ltr">{COMPANY}</bdi></p>

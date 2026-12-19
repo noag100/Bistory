@@ -6,6 +6,9 @@ import OrdersScreen from './OrdersScreen'
 import AccessibilityStatement from './AccessibilityStatement'
 import { findScreen } from './screens'
 import AboutPage from './pages/AboutPage'
+import PrivacyPage from './pages/PrivacyPage'
+import TermsPage from './pages/TermsPage'
+import CookieNotice from './components/CookieNotice'
 
 // ניתוב פשוט לפי הכתובת (#/...), בלי ספרייה נוספת. רשימת המסכים: screens.ts
 export const routes = {
@@ -17,9 +20,15 @@ export const routes = {
 
 const current = () => (window.location.hash && window.location.hash !== '#' ? window.location.hash : routes.home)
 
-// דף האודות בכתובת קבועה (/about), ברמה העליונה: לפני כל בדיקת כניסה ומחוץ לתפריטים של המערכת,
-// כדי שייפתח ישר מהכתובת גם אחרי שתתווסף כניסה עם גוגל.
-const isAbout = () => window.location.pathname.replace(/\/+$/, '') === '/about'
+// הדפים הפתוחים בכתובות קבועות (/about, /privacy, /terms), ברמה העליונה: לפני כל בדיקת כניסה ומחוץ לתפריטים של המערכת,
+// כדי שייפתחו ישר מהכתובת גם אחרי שתתווסף כניסה עם גוגל.
+const openPage = () => {
+  const path = window.location.pathname.replace(/\/+$/, '')
+  if (path === '/about') return <AboutPage />
+  if (path === '/privacy') return <PrivacyPage />
+  if (path === '/terms') return <TermsPage />
+  return null
+}
 
 export default function App() {
   return (
@@ -36,7 +45,8 @@ export default function App() {
       >
         דילוג לתוכן
       </a>
-      {isAbout() ? <AboutPage /> : <Screens />}
+      {openPage() ?? <Screens />}
+      <CookieNotice />
     </>
   )
 }

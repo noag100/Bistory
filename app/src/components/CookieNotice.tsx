@@ -1,0 +1,41 @@
+import { useEffect, useRef, useState } from 'react'
+
+// הודעת עוגיות: המערכת שומרת בדפדפן רק דברים הכרחיים (בחירות הנגישות), ולכן ההודעה רק מספרת, עם כפתור "הבנתי".
+// מופיעה בכניסה הראשונה בכל כתובת. לא חוסמת את המסך. הבחירה נשמרת בדפדפן, וההודעה לא חוזרת.
+// נוספה סטטיסטיקה, מעקב או פרסום? צריך "אישור" ו"דחייה" (ראו הסקיל legal-pages), ולעדכן את סעיף 7 במדיניות.
+const KEY = 'bistory-cookie-notice'
+
+function seen() {
+  try { return localStorage.getItem(KEY) === 'ok' } catch { return false }
+}
+
+export default function CookieNotice() {
+  const [open, setOpen] = useState(() => !seen())
+  const box = useRef<HTMLDivElement>(null)
+
+  // ריווח בתחתית הדף בגובה ההודעה, כדי שלא תסתיר את הכפתור האחרון בדף
+  useEffect(() => {
+    if (!open) { document.body.style.paddingBottom = ''; return }
+    const set = () => { document.body.style.paddingBottom = `${box.current?.offsetHeight ?? 0}px` }
+    set()
+    const ro = new ResizeObserver(set)
+    if (box.current) ro.observe(box.current)
+    return () => { ro.disconnect(); document.body.style.paddingBottom = '' }
+  }, [open])
+
+  if (!open) return null
+
+  const close = () => {
+    try { localStorage.setItem(KEY, 'ok') } catch { /* דפדפן שחוסם שמירה: ההודעה פשוט תחזור בפעם הבאה */ }
+    setOpen(false)
+  }
+
+  return (
+    <div ref={box} className="cookie-notice" role="region" aria-label="הודעת עוגיות">
+      <p>
+        המערכת שומרת בדפדפן רק מה שצריך כדי לעבוד: את בחירות הנגישות שלך. פרטים ב<a href="/privacy">מדיניות הפרטיות</a>.
+      </p>
+      <button type="button" onClick={close}>הבנתי</button>
+    </div>
+  )
+}
