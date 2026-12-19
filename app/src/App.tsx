@@ -5,6 +5,7 @@ import ComingSoon from './ComingSoon'
 import OrdersScreen from './OrdersScreen'
 import AccessibilityStatement from './AccessibilityStatement'
 import { findScreen } from './screens'
+import AboutPage from './pages/AboutPage'
 
 // ניתוב פשוט לפי הכתובת (#/...), בלי ספרייה נוספת. רשימת המסכים: screens.ts
 export const routes = {
@@ -16,7 +17,31 @@ export const routes = {
 
 const current = () => (window.location.hash && window.location.hash !== '#' ? window.location.hash : routes.home)
 
+// דף האודות בכתובת קבועה (/about), ברמה העליונה: לפני כל בדיקת כניסה ומחוץ לתפריטים של המערכת,
+// כדי שייפתח ישר מהכתובת גם אחרי שתתווסף כניסה עם גוגל.
+const isAbout = () => window.location.pathname.replace(/\/+$/, '') === '/about'
+
 export default function App() {
+  return (
+    <>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={e => {
+          e.preventDefault()
+          const main = document.getElementById('main-content')
+          main?.focus({ preventScroll: true })
+          main?.scrollIntoView()
+        }}
+      >
+        דילוג לתוכן
+      </a>
+      {isAbout() ? <AboutPage /> : <Screens />}
+    </>
+  )
+}
+
+function Screens() {
   const [hash, setHash] = useState(current)
   useEffect(() => {
     const on = () => {
@@ -34,23 +59,7 @@ export default function App() {
     document.title = `BISTORY — ${title}`
   }, [hash])
 
-  return (
-    <>
-      <a
-        className="skip-link"
-        href="#main-content"
-        onClick={e => {
-          e.preventDefault()
-          const main = document.getElementById('main-content')
-          main?.focus({ preventScroll: true })
-          main?.scrollIntoView()
-        }}
-      >
-        דילוג לתוכן
-      </a>
-      {screen(hash)}
-    </>
-  )
+  return screen(hash)
 }
 
 function screen(hash: string) {

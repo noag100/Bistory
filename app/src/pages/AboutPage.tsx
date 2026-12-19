@@ -1,0 +1,51 @@
+import { useEffect } from 'react'
+import AccessibilityMenu from '../components/AccessibilityMenu'
+
+// דף אודות ציבורי בכתובת /about: של מי המערכת ואיך יוצרים קשר.
+// נפתח ישר מהכתובת, בלי כניסה ובלי התפריטים של המערכת. לא מקושר מהמסכים.
+const SITE = 'https://bistory-red.vercel.app'
+const NAME = 'BISTORY — כל ביס אגדה'
+const COMPANY = 'BISTORY'
+const DESCRIPTION = 'מערכת להזמנת מארזי קינוחים אישיים: מרכיבים מארז ומזמינים.'
+const EMAIL = 'noa94744@gmail.com'
+
+// נתונים מובנים לגוגל: פרטי העסק בצורה מסודרת
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: COMPANY,
+  url: SITE,
+  logo: `${SITE}/logo.png`,
+  description: DESCRIPTION,
+  contactPoint: { '@type': 'ContactPoint', email: EMAIL, contactType: 'customer service' },
+}
+
+export default function AboutPage() {
+  useEffect(() => { document.title = NAME }, [])
+
+  return (
+    <div className="about-page">
+      <div className="about-tools"><AccessibilityMenu /></div>
+      <main id="main-content" tabIndex={-1} className="about">
+        <img src="/logo.png" alt="הלוגו של BISTORY — כל ביס אגדה" className="about-logo" />
+        <h1>{NAME}</h1>
+        <p className="about-lead">{DESCRIPTION}</p>
+
+        <p>
+          <bdi dir="ltr">{COMPANY}</bdi> הוא מותג למארזי קינוחים אישיים, עם כרטיס ברכה דיגיטלי ואפשרות לטעימה סודית.
+        </p>
+
+        <h2>יצירת קשר</h2>
+        <p>
+          <a href={`mailto:${EMAIL}`}><bdi dir="ltr">{EMAIL}</bdi></a>
+        </p>
+
+        <p className="about-links">
+          <a href="/#/accessibility">הצהרת נגישות</a>
+        </p>
+        <p className="about-copy">© 2026 <bdi dir="ltr">{COMPANY}</bdi></p>
+      </main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
+    </div>
+  )
+}

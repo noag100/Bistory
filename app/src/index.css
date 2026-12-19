@@ -518,3 +518,15 @@ html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after {
 }
 .steps li.current a { background: var(--chocolate); color: var(--cream); border-color: var(--chocolate); }
 .step-num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid currentColor; font-size: 0.875rem; }
+
+/* דף אודות (/about): פשוט, במרכז, עד 600 פיקסלים */
+.about-tools { display: flex; justify-content: flex-end; padding: 12px 5% 0; }
+.about { max-width: 600px; margin: 0 auto; padding: 24px 20px 56px; text-align: center; }
+.about-logo { width: 220px; max-width: 70%; height: auto; display: block; margin: 0 auto 8px; }
+.about h1 { font-size: 2.125rem; margin: 8px 0 12px; }
+.about-lead { font-size: 1.125rem; margin: 0 0 14px !important; }
+.about h2 { font-size: 1.25rem; justify-content: center; margin: 28px 0 6px; }
+.about p { margin: 0 0 8px; }
+.about a { color: var(--chocolate); display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+.about-links { margin-top: 36px !important; padding-top: 18px; border-top: 1px solid var(--line); }
+.about-copy { font-size: 0.875rem; color: #6d5a52; }
