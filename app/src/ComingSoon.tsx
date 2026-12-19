@@ -1,19 +1,52 @@
 import { CustomerHeader, Footer } from './CustomerHeader'
-import AdminHeader from './AdminHeader'
+import AdminLayout from './AdminHeader'
+import { findScreen, orderSteps } from './screens'
 
-export default function ComingSoon({ title, admin }: { title: string; admin: boolean }) {
+const notes: Record<string, string> = {
+  '#/checkout': 'שלב בתוך ההזמנה: ברכה, פרטי קשר, מועד איסוף ושליחה. מגיעים אליו מהרכבת המארז.',
+  '#/order-confirmed': 'שלב בתוך ההזמנה: מוצג אחרי השליחה, עם מספר ההזמנה והנחיות התשלום.',
+  '#/card': 'נפתח מקישור שהלקוחה משתפת, בלי מחיר, טלפון או פרטי איסוף.',
+}
+
+function Steps({ hash }: { hash: string }) {
+  return (
+    <nav aria-label="שלבי ההזמנה">
+      <ol className="steps">
+        {orderSteps.map((h, i) => {
+          const s = findScreen(h)!
+          return (
+            <li key={h} className={h === hash ? 'current' : ''}>
+              <a href={h} aria-current={h === hash ? 'step' : undefined}>
+                <span className="step-num" aria-hidden="true">{i + 1}</span>
+                {s.label}
+              </a>
+            </li>
+          )
+        })}
+      </ol>
+    </nav>
+  )
+}
+
+export default function ComingSoon({ hash }: { hash: string }) {
+  const s = findScreen(hash)!
+  const admin = hash.startsWith('#/admin')
+  const body = (
+    <main id="main-content" tabIndex={-1} className="soon">
+      {orderSteps.includes(hash) && <Steps hash={hash} />}
+      <span className="pill">בקרוב</span>
+      <h1>{s.label}</h1>
+      <p>{notes[hash] ?? 'המסך הזה עוד בבנייה.'}</p>
+      {hash === '#/my-orders' && <p><a href="#/card">כרטיס ברכה לדוגמה</a> (בקרוב)</p>}
+      <a className="btn" href={admin ? '#/admin/catalog' : '#/'}>{admin ? 'לניהול קולקציה' : 'חזרה לדף הבית'}</a>
+    </main>
+  )
+  if (admin) return <AdminLayout current={hash}>{body}</AdminLayout>
   return (
     <>
-      {admin ? (
-        <AdminHeader />
-      ) : <CustomerHeader />}
-      <main id="main-content" tabIndex={-1} className="soon">
-        <span className="pill">בקרוב</span>
-        <h1>{title}</h1>
-        <p>המסך הזה עוד בבנייה.</p>
-        <a className="btn" href="#/">חזרה לדף הבית</a>
-      </main>
-      <Footer admin={admin} />
+      <CustomerHeader current={hash} />
+      {body}
+      <Footer />
     </>
   )
 }
