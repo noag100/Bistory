@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase, type CollectionItem } from './supabase'
 import PickupSlots from './PickupSlots'
+import { Footer } from './CustomerHeader'
 import AdminHeader from './AdminHeader'
 import ReadyBoxes from './ReadyBoxes'
 import { AddDessert, EditDessert, stripContains, type Details } from './DessertForms'
@@ -145,7 +146,7 @@ export default function CollectionScreen() {
     <>
       <AdminHeader current="catalog" />
 
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <h1>ניהול קולקציה</h1>
         <p className="notice" role="note">
           גישה זמנית בלי כניסה: המסך עובד על נתוני הדמה בלבד, ושינויים נשמרים במסד. כשתהיה כניסה עם גוגל,
@@ -353,6 +354,7 @@ export default function CollectionScreen() {
           </p>
         )}
       </main>
+      <Footer admin />
     </>
   )
 }

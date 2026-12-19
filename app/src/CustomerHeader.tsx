@@ -1,3 +1,5 @@
+import AccessibilityMenu from './components/AccessibilityMenu'
+
 export function CustomerHeader({ current }: { current?: 'home' }) {
   return (
     <header className="top">
@@ -7,15 +9,19 @@ export function CustomerHeader({ current }: { current?: 'home' }) {
         <a className="nav-link" href="#/build">להרכבת מארז</a>
         <a className="nav-link" href="#/login">כניסה</a>
       </nav>
+      <AccessibilityMenu />
     </header>
   )
 }
 
-export function Footer() {
+export function Footer({ admin = false }: { admin?: boolean }) {
   return (
     <footer className="foot">
       <span><b dir="ltr">BISTORY</b> · כל ביס אגדה · איסוף עצמי בתיאום מראש</span>
-      <a href="#/admin/catalog">לניהול העסק (הדגמה)</a>
+      <span className="foot-links">
+        <a href="#/accessibility">הצהרת נגישות</a>
+        {admin ? <a href="#/">לדף הבית</a> : <a href="#/admin/catalog">לניהול העסק (הדגמה)</a>}
+      </span>
     </footer>
   )
 }

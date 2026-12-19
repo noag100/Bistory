@@ -1,3 +1,5 @@
+import AccessibilityMenu from './components/AccessibilityMenu'
+
 type Page = 'catalog' | 'orders' | 'work'
 const pages: { key: Page; href: string; label: string }[] = [
   { key: 'catalog', href: '#/admin/catalog', label: 'ניהול קולקציה' },
@@ -16,6 +18,7 @@ export default function AdminHeader({ current }: { current?: Page }) {
           </a>
         ))}
       </nav>
+      <AccessibilityMenu />
     </header>
   )
 }

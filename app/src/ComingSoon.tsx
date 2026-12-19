@@ -7,13 +7,13 @@ export default function ComingSoon({ title, admin }: { title: string; admin: boo
       {admin ? (
         <AdminHeader />
       ) : <CustomerHeader />}
-      <main className="soon">
+      <main id="main-content" tabIndex={-1} className="soon">
         <span className="pill">בקרוב</span>
         <h1>{title}</h1>
         <p>המסך הזה עוד בבנייה.</p>
         <a className="btn" href="#/">חזרה לדף הבית</a>
       </main>
-      <Footer />
+      <Footer admin={admin} />
     </>
   )
 }
