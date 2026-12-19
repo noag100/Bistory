@@ -24,9 +24,21 @@ export function useDisclosure() {
       const t = e.target as Node
       if (!panelRef.current?.contains(t) && !btnRef.current?.contains(t)) setOpen(false)
     }
+    // יציאה מהתפריט ב־Tab סוגרת אותו, כדי שהפוקוס לא יגיע לכפתורים שמאחורי הרקע המעומעם
+    const panel = panelRef.current
+    const onFocusOut = (e: FocusEvent) => {
+      const to = e.relatedTarget as Node | null
+      if (to && !panel?.contains(to) && !btnRef.current?.contains(to)) setOpen(false)
+    }
     document.addEventListener('keydown', onKey)
     document.addEventListener('mousedown', onDown)
-    return () => { window.clearTimeout(t); document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown) }
+    panel?.addEventListener('focusout', onFocusOut)
+    return () => {
+      window.clearTimeout(t)
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('mousedown', onDown)
+      panel?.removeEventListener('focusout', onFocusOut)
+    }
   }, [open])
 
   return { open, setOpen, btnRef, panelRef }

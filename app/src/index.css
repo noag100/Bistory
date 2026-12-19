@@ -508,6 +508,7 @@ html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after {
 .foot .demo-title { font-size: 1rem; margin: 6px 0 0; }
 .demo-list { list-style: none; margin: 0; padding: 0; }
 .demo-list li { display: flex; align-items: center; flex-wrap: wrap; }
+.demo-list a { min-width: 44px; } /* גם קישור עם מילה קצרה (כניסה) רחב 44 לפחות */
 
 /* שורת שלבי ההזמנה (פרקים) */
 .steps { list-style: none; margin: 0 0 28px; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
