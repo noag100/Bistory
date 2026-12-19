@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase } from './supabase'
+import { Footer } from './CustomerHeader'
 import AdminHeader from './AdminHeader'
 
 type Status = 'approved' | 'preparing' | 'ready' | 'collected' | 'cancelled'
@@ -92,7 +93,7 @@ export default function OrdersScreen() {
   return (
     <>
       <AdminHeader current="orders" />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <h1>ניהול הזמנות</h1>
         <p className="notice" role="note">
           גישה זמנית בלי כניסה: המסך עובד על הזמנות הדמה בלבד, ושינויים נשמרים במסד. כשתהיה כניסה עם גוגל,
@@ -246,6 +247,7 @@ export default function OrdersScreen() {
           <p className="small">רוצה לוודא שזה באמת במסד? משנים, ומרעננים את הדף (F5). הנתונים נטענים מחדש מ־Supabase.</p>
         )}
       </main>
+      <Footer admin />
     </>
   )
 }

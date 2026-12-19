@@ -186,8 +186,8 @@ export default function ReadyBoxes({ items }: { items: CollectionItem[] }) {
                   {b.active_orders > 0 && ` · הזמנות: ${b.active_orders}`}
                 </p>
                 <div className="actions">
-                  <button className="secondary" onClick={() => { setDraft(toDraft(b)); setNotice(null); setSaveError(null) }} disabled={!!draft}>עריכה</button>
-                  <button className="secondary" onClick={() => void toggle(b)} disabled={toggling === b.id || !!draft}>
+                  <button className="secondary" onClick={() => { setDraft(toDraft(b)); setNotice(null); setSaveError(null) }} disabled={!!draft} aria-label={`עריכת המארז ${b.name}`}>עריכה</button>
+                  <button className="secondary" onClick={() => void toggle(b)} disabled={toggling === b.id || !!draft} aria-label={toggling === b.id ? undefined : `${b.is_listed ? 'הסתרה מלקוחות' : 'הצגה ללקוחות'}: ${b.name}`}>
                     {toggling === b.id ? 'שומרת…' : b.is_listed ? 'הסתרה מלקוחות' : 'הצגה ללקוחות'}
                   </button>
                 </div>
