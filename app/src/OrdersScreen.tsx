@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase } from './supabase'
 import { Footer } from './CustomerHeader'
 import AdminHeader from './AdminHeader'
+import { friendlyError } from './errors'
 
 type Status = 'approved' | 'preparing' | 'ready' | 'collected' | 'cancelled'
 type Order = {
@@ -56,13 +57,17 @@ export default function OrdersScreen() {
   const [busy, setBusy] = useState<number | null>(null)
   const [confirmCancel, setConfirmCancel] = useState<number | null>(null)
   const [msg, setMsg] = useState<Record<number, { ok: boolean; text: string }>>({})
+  const [flash, setFlash] = useState('')
+
+  // אחרי שינוי במסך, הפוקוס עובר למקום הגיוני ולא חוזר לראש הדף
+  const focusLater = (selector: string) => window.setTimeout(() => document.querySelector<HTMLElement>(selector)?.focus(), 0)
 
   const load = useCallback(async () => {
     if (!supabase) return
     setLoading(true)
     setLoadError(null)
     const { data, error } = await supabase.rpc('demo_orders')
-    if (error) setLoadError(`לא הצלחנו לקרוא את ההזמנות מהמסד: ${error.message}`)
+    if (error) setLoadError(`לא הצלחנו לקרוא את ההזמנות מהמסד. ${friendlyError(error.message)}`)
     else setOrders((data ?? []) as Order[])
     setLoading(false)
   }, [])
@@ -76,7 +81,7 @@ export default function OrdersScreen() {
     const row = (Array.isArray(data) ? data[0] : data) as Order | undefined
     setBusy(null)
     if (error || !row) {
-      setMsg(m => ({ ...m, [o.id]: { ok: false, text: `לא נשמר: ${error?.message ?? 'שגיאה'}` } }))
+      setMsg(m => ({ ...m, [o.id]: { ok: false, text: `לא נשמר. ${friendlyError(error?.message)}` } }))
       return
     }
     setOrders(list => list.map(x => (x.id === row.id ? row : x)))
@@ -84,6 +89,11 @@ export default function OrdersScreen() {
     setConfirmCancel(null)
     setOpen(null)
     setMsg(m => ({ ...m, [o.id]: { ok: true, text: okText(row) } }))
+    // הודעה קבועה מעל הרשימה: נשארת גם כשההזמנה עוברת לרשימה אחרת (למשל נאספה או בוטלה)
+    const stillShown = current.test(row)
+    const moved = filters.find(f => f.key !== 'all' && f.test(row))
+    setFlash(`הזמנה #${row.id} (${row.pickup_name}): ${okText(row)}${stillShown || !moved ? '' : ` ההזמנה עברה לרשימה "${moved.label}".`}`)
+    focusLater(stillShown ? `[data-details="${row.id}"]` : '#orders-flash')
   }
 
   const current = filters.find(f => f.key === filter)!
@@ -110,13 +120,16 @@ export default function OrdersScreen() {
               key={f.key}
               className={filter === f.key ? '' : 'secondary'}
               aria-pressed={filter === f.key}
-              onClick={() => { setFilter(f.key); setOpen(null) }}
+              onClick={() => { setFilter(f.key); setOpen(null); setFlash('') }}
             >
               {f.label} ({orders.filter(f.test).length})
             </button>
           ))}
         </div>
-        {!loading && !loadError && <p className="small" role="status">לא שולמו: {unpaid}</p>}
+        {!loading && !loadError && <p className="small">לא שולמו: {unpaid}</p>}
+        <div role="status" aria-live="polite">
+          {flash && <p id="orders-flash" tabIndex={-1} className="notice-ok">{flash}</p>}
+        </div>
 
         {loading && <p role="status">טוענת את ההזמנות מהמסד…</p>}
         {loadError && (
@@ -155,13 +168,14 @@ export default function OrdersScreen() {
                     aria-expanded={isOpen}
                     aria-controls={`order-${o.id}`}
                     aria-label={`${isOpen ? 'סגירת' : 'פרטי'} הזמנה ${o.id}`}
+                    data-details={o.id}
                     onClick={() => { setOpen(isOpen ? null : o.id); setConfirmCancel(null); setMsg(x => { const n = { ...x }; delete n[o.id]; return n }) }}
                   >
                     {isOpen ? 'סגירה' : 'פרטים'}
                   </button>
                 </div>
 
-                {!isOpen && m?.ok && m.text && <p className="notice-ok row-msg" role="status">{m.text}</p>}
+                {!isOpen && m?.ok && m.text && <p className="notice-ok row-msg">{m.text}</p>}
                 {isOpen && (
                   <div className="d-body" id={`order-${o.id}`}>
                     <ul className="items">
@@ -204,7 +218,7 @@ export default function OrdersScreen() {
                             {o.payment_status === 'paid' ? 'סימון לא שולם' : 'סימון שולם'}
                           </button>
                           {o.status !== 'collected' && confirmCancel !== o.id && (
-                            <button className="secondary danger" disabled={busy === o.id} onClick={() => setConfirmCancel(o.id)}>ביטול הזמנה</button>
+                            <button className="secondary danger" data-cancel={o.id} disabled={busy === o.id} onClick={() => { setConfirmCancel(o.id); focusLater(`[data-confirm="${o.id}"]`) }}>ביטול הזמנה</button>
                           )}
                         </div>
 
@@ -220,12 +234,13 @@ export default function OrdersScreen() {
                             <div className="actions">
                               <button
                                 className="danger-solid"
+                                data-confirm={o.id}
                                 disabled={busy === o.id}
                                 onClick={() => void run(o, 'demo_cancel_order', { p_id: o.id }, r => (r.inventory_returned ? 'ההזמנה בוטלה והכמויות חזרו למלאי.' : 'ההזמנה בוטלה. המלאי לא הוחזר.'))}
                               >
                                 {busy === o.id ? 'מבטלת…' : 'כן, לבטל'}
                               </button>
-                              <button className="secondary" onClick={() => setConfirmCancel(null)}>חזרה</button>
+                              <button className="secondary" onClick={() => { setConfirmCancel(null); focusLater(`[data-cancel="${o.id}"]`) }}>חזרה</button>
                             </div>
                           </div>
                         )}

@@ -33,7 +33,7 @@ export default function App() {
       setHash(current())
       window.scrollTo(0, 0)
       // אחרי מעבר מסך, הפוקוס עובר לתוכן החדש (קוראי מסך יודעים שהמסך התחלף)
-      requestAnimationFrame(() => document.getElementById('main-content')?.focus({ preventScroll: true }))
+      window.setTimeout(() => document.getElementById('main-content')?.focus({ preventScroll: true }), 0)
     }
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)

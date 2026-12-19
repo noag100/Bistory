@@ -1,5 +1,10 @@
 import { useState } from 'react'
 import { supabase, type CollectionItem } from './supabase'
+import { friendlyError } from './errors'
+
+// בשליחה עם שגיאות: הפוקוס עובר לשדה השגוי הראשון
+const focusFirstInvalid = (form?: HTMLFormElement) =>
+  window.setTimeout(() => form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), 0)
 
 export type Details = { description: string; ingredients: string }
 
@@ -66,8 +71,9 @@ export function AddDessert({ onAdded, onCancel }: { onAdded: (row: CollectionIte
   const invalid = Object.values(errs).some(Boolean)
   const show = (e: string | null) => (touched ? e : null)
 
-  const submit = async () => {
+  const submit = async (form?: HTMLFormElement) => {
     setTouched(true)
+    if (invalid) focusFirstInvalid(form)
     if (invalid || !supabase) return
     setSaving(true)
     setError(null)
@@ -77,14 +83,14 @@ export function AddDessert({ onAdded, onCancel }: { onAdded: (row: CollectionIte
     })
     const row = (Array.isArray(data) ? data[0] : data) as CollectionItem | undefined
     setSaving(false)
-    if (err || !row) { setError(err?.message ?? 'הקינוח לא נוסף.'); return }
+    if (err || !row) { setError(err ? friendlyError(err.message) : 'הקינוח לא נוסף.'); return }
     onAdded(row, { description: description.trim(), ingredients: stripContains(ingredients) })
   }
 
   return (
     <section className="card add-card" aria-labelledby="add-title">
       <h2 id="add-title">קינוח חדש</h2>
-      <form onSubmit={e => { e.preventDefault(); void submit() }} noValidate>
+      <form onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }} noValidate>
         <Field id="add-name" label="שם הקינוח" value={name} onChange={setName} error={show(errs.name)} required />
         <Field id="add-desc" label="תיאור" value={description} onChange={setDescription} error={show(errs.description)} multiline />
         <Field id="add-ingr" label="מידע לאלרגנים" value={ingredients} onChange={setIngredients} error={show(errs.ingredients)} prefix="מכיל:" multiline />
@@ -120,7 +126,7 @@ export function EditDessert({ item, details, onSaved, onCancel }: { item: Collec
     const { data, error: err } = await supabase.rpc('demo_update_dessert', { p_id: item.id, p_name: name, p_description: description, p_ingredients: stripContains(ingredients) })
     const row = (Array.isArray(data) ? data[0] : data) as CollectionItem | undefined
     setSaving(false)
-    if (err || !row) { setError(err?.message ?? 'השינוי לא נשמר.'); return }
+    if (err || !row) { setError(err ? friendlyError(err.message) : 'השינוי לא נשמר.'); return }
     onSaved(row, { description: description.trim(), ingredients: stripContains(ingredients) })
   }
 
