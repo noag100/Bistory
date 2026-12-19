@@ -431,3 +431,89 @@ html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ===== תפריטים: עליון ללקוחות, צד בימין לקונדיטורית (19.12.2026) ===== */
+.soon-tag {
+  display: inline-block; margin-inline-start: 8px; padding: 0 8px; border-radius: 999px;
+  background: #f3e0e7; color: #862c49; font-size: 0.75rem; font-weight: 700; line-height: 1.6;
+}
+.menu-btn {
+  display: none; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--chocolate); border-radius: 9px; background: var(--card); color: var(--chocolate);
+  font: inherit; font-weight: 500; cursor: pointer;
+}
+.menu-btn[aria-expanded='true'] { background: var(--chocolate); color: var(--cream); }
+
+/* לקוחות: תפריט עליון */
+.cust-nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cust-nav .nav-link { border-color: transparent; }
+.cust-nav .nav-link:hover { border-color: var(--line); }
+.cust-nav .nav-link.current { border-color: var(--chocolate); }
+.cust-nav .login-item { margin-inline-start: 8px; }
+.cust-nav .nav-link.login { border-color: var(--chocolate); }
+@media (max-width: 760px) {
+  .cust-top .menu-btn { display: inline-flex; margin-inline-start: auto; }
+  .cust-top .menu-btn + .cust-nav + .a11y { margin-inline-start: 0; }
+  .cust-nav { display: none; order: 10; flex-basis: 100%; margin: 0 0 10px; }
+  .cust-nav.open { display: block; }
+  .cust-nav ul { flex-direction: column; align-items: stretch; gap: 4px; }
+  .cust-nav .nav-link { width: 100%; justify-content: space-between; }
+  .cust-nav .login-item { margin: 6px 0 0; }
+}
+
+/* קונדיטורית: תפריט צד בימין */
+.admin-shell { display: flex; min-height: 100vh; }
+.side {
+  width: 230px; flex: none; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px; padding: 14px 12px;
+  background: var(--card); border-inline-end: 1px solid var(--line);
+}
+.side-logo img { height: 84px; width: auto; display: block; margin: -8px auto 0; }
+.side-label { margin: 8px 12px 2px; font-size: 0.8125rem; font-weight: 700; }
+.side ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.side-link {
+  display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px;
+  border-radius: 9px; color: var(--chocolate); text-decoration: none; font-weight: 500;
+}
+.side-link:hover { background: var(--soft); }
+.side-link.current { background: var(--chocolate); color: var(--cream); }
+.side-out { margin-top: auto; border: 1px solid var(--line); justify-content: center; }
+.admin-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.admin-body > .foot { margin-top: auto; }
+.admin-top { justify-content: flex-end; min-height: 60px; }
+.admin-top-logo { display: none; }
+.side-backdrop { display: none; }
+@media (max-width: 960px) {
+  .side {
+    position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 60; height: auto; width: min(280px, 85vw);
+    transform: translateX(100%); visibility: hidden; transition: transform 0.2s ease, visibility 0.2s;
+    box-shadow: 0 0 28px #3e272340;
+  }
+  .side.open { transform: none; visibility: visible; }
+  .side-backdrop { display: block; position: fixed; inset: 0; z-index: 55; background: #3e272350; }
+  .admin-top { justify-content: space-between; }
+  .admin-top-logo { display: block; }
+  .admin-top .menu-btn { display: inline-flex; margin-inline-start: auto; }
+  .admin-top .menu-btn + .a11y { margin-inline-start: 0; }
+}
+
+/* תחתית: כל המסכים (הדגמה) */
+.foot { display: block; }
+.foot-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; }
+.foot nav.demo-map {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 32px;
+  margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line);
+}
+.demo-head { grid-column: 1 / -1; margin: 0; font-weight: 700; }
+.foot .demo-title { font-size: 1rem; margin: 6px 0 0; }
+.demo-list { list-style: none; margin: 0; padding: 0; }
+.demo-list li { display: flex; align-items: center; flex-wrap: wrap; }
+
+/* שורת שלבי ההזמנה (פרקים) */
+.steps { list-style: none; margin: 0 0 28px; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.steps a {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--line); border-radius: 999px; color: var(--chocolate); text-decoration: none; font-weight: 500;
+}
+.steps li.current a { background: var(--chocolate); color: var(--cream); border-color: var(--chocolate); }
+.step-num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid currentColor; font-size: 0.875rem; }

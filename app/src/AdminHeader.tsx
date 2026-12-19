@@ -1,24 +1,52 @@
+import type { ReactNode } from 'react'
 import AccessibilityMenu from './components/AccessibilityMenu'
+import { Footer, Soon } from './CustomerHeader'
+import { adminScreens } from './screens'
+import { useDisclosure } from './useDisclosure'
 
-type Page = 'catalog' | 'orders' | 'work'
-const pages: { key: Page; href: string; label: string }[] = [
-  { key: 'catalog', href: '#/admin/catalog', label: 'ניהול קולקציה' },
-  { key: 'orders', href: '#/admin/orders', label: 'ניהול הזמנות' },
-  { key: 'work', href: '#/admin/work', label: 'יום העבודה' },
-]
-
-export default function AdminHeader({ current }: { current?: Page }) {
+/** מסכי הקונדיטורית: תפריט צד בימין. ברוחב צר מתקפל לכפתור "תפריט", שפותח מגירה מימין. */
+export default function AdminLayout({ current = '', children }: { current?: string; children: ReactNode }) {
+  const { open, setOpen, btnRef, panelRef } = useDisclosure()
   return (
-    <header className="top">
-      <a href="#/" aria-label="BISTORY — לדף הבית"><img src="/logo.svg" alt="BISTORY — כל ביס אגדה" className="logo" /></a>
-      <nav aria-label="ניהול העסק">
-        {pages.map(p => (
-          <a key={p.key} className={`nav-link${current === p.key ? ' current' : ''}`} href={p.href} aria-current={current === p.key ? 'page' : undefined}>
-            {p.label}
-          </a>
-        ))}
-      </nav>
-      <AccessibilityMenu />
-    </header>
+    <div className="admin-shell">
+      <aside
+        id="admin-nav"
+        ref={panelRef as React.RefObject<HTMLElement>}
+        className={`side${open ? ' open' : ''}`}
+        aria-label="ניהול העסק"
+      >
+        <a href="#/" className="side-logo" aria-label="BISTORY — לדף הבית"><img src="/logo.svg" alt="BISTORY — כל ביס אגדה" /></a>
+        <p className="side-label">ניהול העסק</p>
+        <ul>
+          {adminScreens.map(s => (
+            <li key={s.hash}>
+              <a className={`side-link${current === s.hash ? ' current' : ''}`} href={s.hash} aria-current={current === s.hash ? 'page' : undefined}>
+                {s.label}{!s.built && <>{' '}<Soon /></>}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a className="side-link side-out" href="#/">לאתר ללקוחות</a>
+      </aside>
+      {open && <div className="side-backdrop" aria-hidden="true" />}
+      <div className="admin-body">
+        <header className="top admin-top">
+          <a href="#/" className="admin-top-logo" aria-label="BISTORY — לדף הבית"><img src="/logo.svg" alt="BISTORY — כל ביס אגדה" className="logo" /></a>
+          <button
+            ref={btnRef}
+            type="button"
+            className="menu-btn"
+            aria-expanded={open}
+            aria-controls="admin-nav"
+            onClick={() => setOpen(!open)}
+          >
+            <span aria-hidden="true">☰</span> תפריט
+          </button>
+          <AccessibilityMenu />
+        </header>
+        {children}
+        <Footer admin />
+      </div>
+    </div>
   )
 }

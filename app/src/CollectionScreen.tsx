@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase, type CollectionItem } from './supabase'
 import PickupSlots from './PickupSlots'
 import { friendlyError } from './errors'
-import { Footer } from './CustomerHeader'
-import AdminHeader from './AdminHeader'
+import AdminLayout from './AdminHeader'
 import ReadyBoxes from './ReadyBoxes'
 import { AddDessert, EditDessert, stripContains, type Details } from './DessertForms'
 
@@ -145,7 +144,7 @@ export default function CollectionScreen() {
 
   return (
     <>
-      <AdminHeader current="catalog" />
+      <AdminLayout current="#/admin/catalog">
 
       <main id="main-content" tabIndex={-1}>
         <h1>ניהול קולקציה</h1>
@@ -355,7 +354,7 @@ export default function CollectionScreen() {
           </p>
         )}
       </main>
-      <Footer admin />
+      </AdminLayout>
     </>
   )
 }

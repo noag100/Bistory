@@ -61,7 +61,7 @@ export default function HomeScreen() {
 
   return (
     <>
-      <CustomerHeader current="home" />
+      <CustomerHeader current="#/" />
       <main id="main-content" tabIndex={-1} className="home">
         <section className="hero" aria-labelledby="hero-title">
           <span className="pill">הקולקציה השבועית</span>

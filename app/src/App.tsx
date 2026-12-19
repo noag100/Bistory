@@ -4,25 +4,15 @@ import CollectionScreen from './CollectionScreen'
 import ComingSoon from './ComingSoon'
 import OrdersScreen from './OrdersScreen'
 import AccessibilityStatement from './AccessibilityStatement'
+import { findScreen } from './screens'
 
-// ניתוב פשוט לפי הכתובת (#/...), בלי ספרייה נוספת.
+// ניתוב פשוט לפי הכתובת (#/...), בלי ספרייה נוספת. רשימת המסכים: screens.ts
 export const routes = {
   home: '#/',
-  build: '#/build',
-  login: '#/login',
-  mine: '#/my-orders',
   catalog: '#/admin/catalog',
   orders: '#/admin/orders',
-  work: '#/admin/work',
   accessibility: '#/accessibility',
 } as const
-
-const comingSoon: Record<string, string> = {
-  [routes.build]: 'הרכבת מארז',
-  [routes.login]: 'כניסה',
-  [routes.mine]: 'ההזמנות שלי',
-  [routes.work]: 'יום העבודה',
-}
 
 const current = () => (window.location.hash && window.location.hash !== '#' ? window.location.hash : routes.home)
 
@@ -40,7 +30,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    const title = hash === routes.catalog ? 'ניהול קולקציה' : hash === routes.orders ? 'ניהול הזמנות' : hash === routes.accessibility ? 'הצהרת נגישות' : comingSoon[hash] ?? 'כל ביס אגדה'
+    const title = hash === routes.home ? 'כל ביס אגדה' : hash === routes.accessibility ? 'הצהרת נגישות' : findScreen(hash)?.label ?? 'כל ביס אגדה'
     document.title = `BISTORY — ${title}`
   }, [hash])
 
@@ -67,6 +57,7 @@ function screen(hash: string) {
   if (hash === routes.catalog) return <CollectionScreen />
   if (hash === routes.orders) return <OrdersScreen />
   if (hash === routes.accessibility) return <AccessibilityStatement />
-  if (comingSoon[hash]) return <ComingSoon title={comingSoon[hash]} admin={hash.startsWith('#/admin')} />
+  const s = findScreen(hash)
+  if (s && !s.built) return <ComingSoon hash={hash} />
   return <HomeScreen />
 }
