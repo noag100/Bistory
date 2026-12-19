@@ -118,7 +118,9 @@ export default function PickupSlots() {
     }
     document.addEventListener('keydown', onKey)
     document.addEventListener('mousedown', onClick)
-    popRef.current?.querySelector<HTMLButtonElement>('.cal-day.sel, .cal-day.today, .cal-day:not(:disabled)')?.focus()
+    popRef.current?.querySelector<HTMLButtonElement>('.cal-day.sel, .cal-day.today, .cal-day:not(:disabled)')?.focus({ preventScroll: true })
+    // הלוח כולו בתוך החלון, גם בחלון נמוך או בהגדלה (אז גוללים בתוך הלוח)
+    popRef.current?.scrollIntoView({ block: 'nearest' })
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onClick) }
   }, [open])
 
