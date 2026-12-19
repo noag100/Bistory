@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase, type CollectionItem } from './supabase'
 import PickupSlots from './PickupSlots'
+import { friendlyError } from './errors'
 import { Footer } from './CustomerHeader'
 import AdminHeader from './AdminHeader'
 import ReadyBoxes from './ReadyBoxes'
@@ -13,7 +14,7 @@ type Movement = { created_at: string; quantity_delta: number; reason: string }
 
 const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`)
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
-const when = (iso: string) => new Date(iso).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })
+const when = (iso: string) => new Date(iso).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Jerusalem' })
 
 function stockError(value: string): string | null {
   if (value.trim() === '') return 'צריך למלא כמות.'
@@ -61,7 +62,7 @@ export default function CollectionScreen() {
       setDetails(Object.fromEntries(((det.data ?? []) as ({ id: number } & Details)[]).map(d => [d.id, { description: d.description, ingredients: d.ingredients }])))
     }
     if (error) {
-      setLoadError(`לא הצלחנו לקרוא את הקינוחים מהמסד: ${error.message}`)
+      setLoadError(`לא הצלחנו לקרוא את הקינוחים מהמסד. ${friendlyError(error.message)}`)
     } else {
       const rows = (data ?? []) as CollectionItem[]
       setItems(rows)
@@ -96,7 +97,7 @@ export default function CollectionScreen() {
     })
     const row = (Array.isArray(data) ? data[0] : data) as CollectionItem | undefined
     if (error || !row) {
-      setSaves(s => ({ ...s, [item.id]: { kind: 'error', message: error?.message ?? 'השינוי לא נשמר.' } }))
+      setSaves(s => ({ ...s, [item.id]: { kind: 'error', message: error ? friendlyError(error.message) : 'השינוי לא נשמר.' } }))
       return
     }
     setItems(list => list.map(i => (i.id === row.id ? row : i)))
@@ -131,7 +132,7 @@ export default function CollectionScreen() {
     const row = (Array.isArray(data) ? data[0] : data) as CollectionItem | undefined
     if (error || !row) {
       // אותו מספר פעולה נשאר, כך שניסיון חוזר לא יירשם פעמיים.
-      setStockStates(s => ({ ...s, [item.id]: { kind: 'error', message: error?.message ?? 'המלאי לא עודכן.' } }))
+      setStockStates(s => ({ ...s, [item.id]: { kind: 'error', message: error ? friendlyError(error.message) : 'המלאי לא עודכן.' } }))
       return
     }
     const delta = row.available_quantity - item.available_quantity

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase } from './supabase'
 import { CustomerHeader, Footer } from './CustomerHeader'
+import { friendlyError } from './errors'
 
 type Collection = { id: number; name: string; starts_on: string; ends_on: string; closes_at: string }
 type Item = { id: number; collection_id: number; name: string; description: string | null; ingredients: string | null; image_path: string | null; price: number; available_quantity: number }
@@ -38,7 +39,7 @@ export default function HomeScreen() {
     ])
     const failed = [c, i, b, p].find(r => r.error)
     if (failed?.error) {
-      setError(failed.error.message)
+      setError(friendlyError(failed.error.message))
       setLoading(false)
       return
     }
@@ -94,7 +95,7 @@ export default function HomeScreen() {
         {loading && <p role="status">טוענת את הקולקציה…</p>}
         {error && (
           <div className="card error" role="alert">
-            <p>לא הצלחנו לטעון את הקולקציה: {error}</p>
+            <p>לא הצלחנו לטעון את הקולקציה. {error}</p>
             {supabase && <button onClick={() => void load()}>לנסות שוב</button>}
           </div>
         )}

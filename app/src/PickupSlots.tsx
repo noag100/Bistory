@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
+import { friendlyError } from './errors'
 
 type Slot = { id: number; pickup_at: string; is_open: boolean; active_orders: number }
 type RowState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'error'; message: string }
@@ -92,6 +93,8 @@ export default function PickupSlots() {
   const fieldRef = useRef<HTMLButtonElement>(null)
   const [view, setView] = useState(() => { const [y, m] = today.split('-').map(Number); return { y, m: m - 1 } })
   const [adding, setAdding] = useState(false)
+  const [focusDay, setFocusDay] = useState('')
+  const wantFocus = useRef(false)
   const [addMsg, setAddMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   const load = useCallback(async () => {
@@ -99,7 +102,7 @@ export default function PickupSlots() {
     setLoading(true)
     setLoadError(null)
     const { data, error } = await supabase.rpc('demo_pickup_slots')
-    if (error) setLoadError(`לא הצלחנו לקרוא את מועדי האיסוף: ${error.message}`)
+    if (error) setLoadError(`לא הצלחנו לקרוא את מועדי האיסוף. ${friendlyError(error.message)}`)
     else setSlots((data ?? []) as Slot[])
     setLoading(false)
   }, [])
@@ -118,11 +121,22 @@ export default function PickupSlots() {
     }
     document.addEventListener('keydown', onKey)
     document.addEventListener('mousedown', onClick)
-    popRef.current?.querySelector<HTMLButtonElement>('.cal-day.sel, .cal-day.today, .cal-day:not(:disabled)')?.focus({ preventScroll: true })
+    // פוקוס ליום שנבחר, ואם אין: ליום הפנוי הראשון (גם כשהיום עצמו חסום, למשל בשבת)
+    wantFocus.current = true
+    setFocusDay(newDay || nextEnabled(today, 1) || '')
     // הלוח כולו בתוך החלון, גם בחלון נמוך או בהגדלה (אז גוללים בתוך הלוח)
     popRef.current?.scrollIntoView({ block: 'nearest' })
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onClick) }
   }, [open])
+
+  // הלוח עובד במקלדת: Tab אחד נכנס ליום, והחיצים עוברים בין ימים פנויים
+  useEffect(() => {
+    if (!open || !focusDay || !wantFocus.current) return
+    const [y, m] = focusDay.split('-').map(Number)
+    if (y !== view.y || m - 1 !== view.m) { setView({ y, m: m - 1 }); return }
+    wantFocus.current = false
+    popRef.current?.querySelector<HTMLButtonElement>(`[data-day="${focusDay}"]`)?.focus({ preventScroll: true })
+  }, [focusDay, open, view])
 
   const picked = newDay && newTime ? israelTime(newDay, newTime) : null
   const slotDays = new Map<string, number>()
@@ -134,6 +148,25 @@ export default function PickupSlots() {
     slots.filter(sl => israelDate(new Date(sl.pickup_at)) === newDay).map(sl => fmtTime(sl.pickup_at)),
   )
   const dayTimes = newDay ? timesFor(newDay).filter(t => israelTime(newDay, t).getTime() > Date.now()) : []
+  const dayEnabled = (day: string) =>
+    day >= today && day <= lastDay && weekday(day) !== 6 && timesFor(day).some(t => israelTime(day, t).getTime() > Date.now())
+  function nextEnabled(from: string, step: number): string | null {
+    for (let d = from, i = 0; i < DAYS_AHEAD + 7; i++, d = addDays(d, step)) {
+      if (d < today || d > lastDay) { if ((step > 0 && d > lastDay) || (step < 0 && d < today)) return null; continue }
+      if (dayEnabled(d)) return d
+    }
+    return null
+  }
+  const onDayKey = (e: React.KeyboardEvent, day: string) => {
+    // בעברית הלוח מימין לשמאל: חץ שמאלה הוא היום הבא
+    const steps: Record<string, number> = { ArrowLeft: 1, ArrowRight: -1, ArrowDown: 7, ArrowUp: -7 }
+    const step = steps[e.key]
+    if (!step) return
+    e.preventDefault()
+    let target: string | null = addDays(day, step)
+    if (!dayEnabled(target)) target = nextEnabled(target, Math.sign(step))
+    if (target) { wantFocus.current = true; setFocusDay(target) }
+  }
 
   // ימי החודש המוצג, מסודרים בשבועות שמתחילים ביום ראשון
   const firstDow = new Date(Date.UTC(view.y, view.m, 1)).getUTCDay()
@@ -146,6 +179,8 @@ export default function PickupSlots() {
   const hebStart = hebrewDate(monthStart)
   const hebEnd = hebrewDate(ymd(view.y, view.m, daysInMonth))
   const hebMonths = hebStart.month === hebEnd.month ? `${hebStart.month} ${hebStart.year}` : `${hebStart.month}–${hebEnd.month} ${hebEnd.year}`
+  const inView = (day: string) => day.slice(0, 7) === monthStart.slice(0, 7)
+  const tabDay = focusDay && inView(focusDay) ? focusDay : cells.find(d => d && dayEnabled(d)) ?? ''
   const moveMonth = (n: number) => setView(v => { const d = new Date(Date.UTC(v.y, v.m + n, 1)); return { y: d.getUTCFullYear(), m: d.getUTCMonth() } })
   const addError = !picked
     ? null
@@ -172,7 +207,7 @@ export default function PickupSlots() {
     const { data, error } = await supabase.rpc('demo_add_pickup_slot', { p_pickup_at: picked.toISOString() })
     const row = (Array.isArray(data) ? data[0] : data) as Slot | undefined
     if (error || !row) {
-      setAddMsg({ ok: false, text: `המועד לא נוסף: ${error?.message ?? 'שגיאה לא ידועה'}` })
+      setAddMsg({ ok: false, text: `המועד לא נוסף. ${friendlyError(error?.message)}` })
     } else {
       setSlots(list => [...list, row].sort((a, b) => a.pickup_at.localeCompare(b.pickup_at)))
       setAddMsg({ ok: true, text: `נוסף מועד: ${fmtDay(row.pickup_at)} ${fmtTime(row.pickup_at)}` })
@@ -189,7 +224,7 @@ export default function PickupSlots() {
     const { data, error } = await supabase.rpc('demo_set_pickup_open', { p_id: slot.id, p_is_open: !slot.is_open })
     const row = (Array.isArray(data) ? data[0] : data) as Slot | undefined
     if (error || !row) {
-      setRows(r => ({ ...r, [slot.id]: { kind: 'error', message: error?.message ?? 'השינוי לא נשמר.' } }))
+      setRows(r => ({ ...r, [slot.id]: { kind: 'error', message: error ? friendlyError(error.message) : 'השינוי לא נשמר.' } }))
       return
     }
     setSlots(list => list.map(s => (s.id === row.id ? row : s)))
@@ -285,9 +320,7 @@ export default function PickupSlots() {
                   {cells.slice(r * 7, r * 7 + 7).map((day, i) => {
                     if (!day) return <span key={i} role="gridcell" className="cal-empty" />
                     const sat = weekday(day) === 6
-                    const out = day < today || day > lastDay
-                    const noTimes = !sat && !out && timesFor(day).every(t => israelTime(day, t).getTime() <= Date.now())
-                    const disabled = sat || out || noTimes
+                    const disabled = !dayEnabled(day)
                     const count = slotDays.get(day) ?? 0
                     const heb = hebrewDate(day)
                     const label = `${dayLabel(day)}, ${hebrewFull(day)}${sat ? ', שבת, אין איסוף' : ''}${count === 1 ? ', מועד אחד קיים' : count > 1 ? `, ${count} מועדים קיימים` : ''}`
@@ -297,11 +330,15 @@ export default function PickupSlots() {
                           type="button"
                           className={`cal-day${day === newDay ? ' sel' : ''}${day === today ? ' today' : ''}${sat ? ' sat' : ''}${count ? ' has' : ''}`}
                           disabled={disabled}
+                          data-day={day}
+                          tabIndex={day === tabDay ? 0 : -1}
+                          onKeyDown={e => onDayKey(e, day)}
                           aria-pressed={day === newDay}
                           aria-label={label}
                           title={sat ? 'שבת: אין מועדי איסוף' : undefined}
                           onClick={() => {
                             setNewDay(day)
+                            setFocusDay(day)
                             const free = timesFor(day).filter(t => israelTime(day, t).getTime() > Date.now() && !slots.some(sl => israelDate(new Date(sl.pickup_at)) === day && fmtTime(sl.pickup_at) === t))
                             setNewTime(t => (free.includes(t) ? t : free.includes('16:00') ? '16:00' : free[0] ?? ''))
                             setAddMsg(null)
