@@ -2,6 +2,9 @@ import type { ReactNode } from 'react'
 import AboutPage from './pages/AboutPage'
 import PrivacyPage from './pages/PrivacyPage'
 import TermsPage from './pages/TermsPage'
+import ServicePage from './pages/ServicePage'
+import FaqPage from './pages/FaqPage'
+import { FAQ_DESCRIPTION, FAQ_TITLE, SERVICE_PAGES } from './content/search-pages'
 
 // הדפים הציבוריים (הסקיל seo). מהרשימה הזו נבנים הכתובות ב־App.tsx, השם בלשונית והתיאור לגוגל,
 // וגם קובץ HTML מוכן לכל דף, בזמן הבנייה (scripts/prerender.mjs).
@@ -39,6 +42,14 @@ export const PUBLIC_PAGES: PublicPage[] = [
     description: 'איך מזמינים מארז קינוחים לאיסוף עצמי, תשלום במזומן מחוץ לאתר, ביטולים והחזרים.',
     element: <TermsPage />,
   },
+  // הדפים שעוזרים לחיפוש (שלב ה): דף לכל שירות מ־src/content/search-pages.ts, ודף השאלות.
+  ...SERVICE_PAGES.map((page) => ({
+    path: `/services/${page.slug}`,
+    title: page.title,
+    description: page.description,
+    element: <ServicePage page={page} />,
+  })),
+  { path: '/faq', title: FAQ_TITLE, description: FAQ_DESCRIPTION, element: <FaqPage /> },
 ]
 
 // הדף הציבורי של הכתובת, או undefined במסך פנימי. גם באותיות גדולות, וגם עם / בסוף.

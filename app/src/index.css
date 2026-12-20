@@ -526,6 +526,9 @@ html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after {
 .about p { margin: 0 0 8px; }
 .about a { color: var(--chocolate); display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
 .about-links { margin-top: 36px !important; padding-top: 18px; border-top: 1px solid var(--line); }
+.about-services { list-style: none; padding: 0; margin: 0 0 8px; }
+.search-answer { font-size: 1.125rem; }
+.search-start a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 .about-copy { font-size: 0.875rem; color: #6d5a52; }
 
 /* דפים משפטיים (/privacy, /terms): כמו דף ההצהרה, בלי התפריטים של המערכת */

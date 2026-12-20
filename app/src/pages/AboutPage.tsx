@@ -1,4 +1,5 @@
 import AccessibilityMenu from '../components/AccessibilityMenu'
+import { SERVICE_PAGES } from '../content/search-pages'
 
 // דף אודות ציבורי בכתובת /about: של מי המערכת ואיך יוצרים קשר.
 // נפתח ישר מהכתובת, בלי כניסה ובלי התפריטים של המערכת. לא מקושר מהמסכים. בתחתית: קישורים לדפים המשפטיים ולהצהרת הנגישות.
@@ -31,6 +32,14 @@ export default function AboutPage() {
         <p>
           <bdi dir="ltr">{COMPANY}</bdi> הוא מותג למארזי קינוחים אישיים, עם כרטיס ברכה דיגיטלי ואפשרות לטעימה סודית.
         </p>
+
+        <h2>מה אפשר להזמין</h2>
+        <ul className="about-services">
+          {SERVICE_PAGES.map((p) => (
+            <li key={p.slug}><a href={`/services/${p.slug}`}>{p.name}</a></li>
+          ))}
+          <li><a href="/faq">שאלות נפוצות</a></li>
+        </ul>
 
         <h2>יצירת קשר</h2>
         <p>
