@@ -2,7 +2,7 @@
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
   "headers": [
     {
-      "source": "/((?!about$|privacy$|terms$)(?!google[0-9a-f]+\\.html$)(?!.*\\.(?:txt|xml|png|jpe?g|svg|ico|webp|js|css|woff2?|map|webmanifest)$).*)",
+      "source": "/((?!about$|privacy$|terms$|faq$|services/dessert-box$|services/gift-box$)(?!google[0-9a-f]+\\.html$)(?!.*\\.(?:txt|xml|png|jpe?g|svg|ico|webp|js|css|woff2?|map|webmanifest)$).*)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {
