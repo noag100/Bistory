@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import AccessibilityMenu from '../components/AccessibilityMenu'
 
 // מסגרת משותפת לדפים הפתוחים (/privacy, /terms): בלי התפריטים של המערכת, כמו דף האודות.
@@ -23,8 +23,6 @@ export function Biz() {
 }
 
 export default function LegalLayout({ title, children }: { title: string; children: ReactNode }) {
-  useEffect(() => { document.title = `${BUSINESS} — ${title}` }, [title])
-
   return (
     <div className="legal-page">
       <div className="legal-top">

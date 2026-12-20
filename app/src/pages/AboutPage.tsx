@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import AccessibilityMenu from '../components/AccessibilityMenu'
 
 // דף אודות ציבורי בכתובת /about: של מי המערכת ואיך יוצרים קשר.
@@ -21,8 +20,6 @@ const structuredData = {
 }
 
 export default function AboutPage() {
-  useEffect(() => { document.title = NAME }, [])
-
   return (
     <div className="about-page">
       <div className="about-tools"><AccessibilityMenu /></div>
