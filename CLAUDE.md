@@ -11,7 +11,7 @@ React עם Vite ו־TypeScript, ‏Supabase, ‏Vercel ו־GitHub.
 ## לפני עבודה
 - קוראים את `המשך הפרויקט.md`, `תכנון המערכת.md`, `תכנון הטבלאות.md` ו־`אפיון המסכים.html`. החלטות מאוחרות בהמשך הפרויקט ובתכנון הטבלאות גוברות על התכנון הראשון.
 - לא מתחילים את ראיון התכנון מחדש. המסכים נבנים ב־React בתיקייה `app` ומחוברים למסד; עד הכניסה עם גוגל רק נתוני דמה, דרך גישה זמנית (`supabase/temporary`). מצב המסכים והמשימה לשבוע: בסוף `המשך הפרויקט.md`.
-- סקילים ב־`.claude/skills`: build-my-system (צורת העבודה), brand-bistory (עיצוב), plan-my-system (תכנון), keep-my-data (גיבוי).
+- סקילים ב־`.claude/skills`: build-my-system (צורת העבודה), brand-bistory (עיצוב), plan-my-system (תכנון). הגיבוי לפי הסקיל האישי backup-and-keep-alive.
 
 ## כללי עבודה
 - לפי build-my-system: צעדים קטנים, בודקים כל צעד, כל עבודה בענף משלה, ואני ממזגת.
@@ -21,4 +21,4 @@ React עם Vite ו־TypeScript, ‏Supabase, ‏Vercel ו־GitHub.
 ## Supabase
 - פרויקט קיים: https://nsdjiyybeexodvhwdlea.supabase.co (הכתובת אינה סוד), עם 13 טבלאות ונתוני דמה. חובה לקרוא את `supabase/README.md` ואת `supabase/migrations`.
 - לא מריצים שוב את קובץ המבנה או את `seed.sql`, ולא יוצרים מסד חדש. לפני שינוי מרוחק בודקים את המצב החי, ולא מוחקים מידע קיים. קובצי ה־SQL אינם גיבוי עדכני.
-- גיבוי מוצפן רץ כל לילה (keep-my-data, פעיל מ־16.12.2026). לא מחליפים את `BACKUP_ENCRYPTION_KEY`.
+- גיבוי מוצפן לדרייב רץ כל לילה (Daily DB Backup, ‏`.github/workflows/backup.yml`, מ־20.12.2026), ו־Keep Supabase Alive כל 3 ימים. עותק המפתח: "מפתח הגיבוי - BISTORY.txt" בתיקיית המסמכים. לא מחליפים את `BACKUP_ENCRYPTION_KEY`.
