@@ -5,6 +5,10 @@ import ComingSoon from './ComingSoon'
 import OrdersScreen from './OrdersScreen'
 import AccessibilityStatement from './AccessibilityStatement'
 import { findScreen } from './screens'
+import AboutPage from './pages/AboutPage'
+import PrivacyPage from './pages/PrivacyPage'
+import TermsPage from './pages/TermsPage'
+import CookieNotice from './components/CookieNotice'
 
 // ניתוב פשוט לפי הכתובת (#/...), בלי ספרייה נוספת. רשימת המסכים: screens.ts
 export const routes = {
@@ -16,7 +20,38 @@ export const routes = {
 
 const current = () => (window.location.hash && window.location.hash !== '#' ? window.location.hash : routes.home)
 
+// הדפים הפתוחים בכתובות קבועות (/about, /privacy, /terms), ברמה העליונה: לפני כל בדיקת כניסה ומחוץ לתפריטים של המערכת,
+// כדי שייפתחו ישר מהכתובת גם אחרי שתתווסף כניסה עם גוגל.
+const openPage = () => {
+  const path = window.location.pathname.replace(/\/+$/, '')
+  if (path === '/about') return <AboutPage />
+  if (path === '/privacy') return <PrivacyPage />
+  if (path === '/terms') return <TermsPage />
+  return null
+}
+
 export default function App() {
+  return (
+    <>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={e => {
+          e.preventDefault()
+          const main = document.getElementById('main-content')
+          main?.focus({ preventScroll: true })
+          main?.scrollIntoView()
+        }}
+      >
+        דילוג לתוכן
+      </a>
+      {openPage() ?? <Screens />}
+      <CookieNotice />
+    </>
+  )
+}
+
+function Screens() {
   const [hash, setHash] = useState(current)
   useEffect(() => {
     const on = () => {
@@ -34,23 +69,7 @@ export default function App() {
     document.title = `BISTORY — ${title}`
   }, [hash])
 
-  return (
-    <>
-      <a
-        className="skip-link"
-        href="#main-content"
-        onClick={e => {
-          e.preventDefault()
-          const main = document.getElementById('main-content')
-          main?.focus({ preventScroll: true })
-          main?.scrollIntoView()
-        }}
-      >
-        דילוג לתוכן
-      </a>
-      {screen(hash)}
-    </>
-  )
+  return screen(hash)
 }
 
 function screen(hash: string) {

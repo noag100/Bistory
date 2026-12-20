@@ -223,9 +223,6 @@ textarea:focus-visible, input[type='text']:focus-visible { outline: 3px solid va
 .notice-ok { background: #eef6ec; border-right: 4px solid #4f7a46; padding: 10px 12px; border-radius: 4px; }
 input::placeholder, textarea::placeholder { color: #6f6560; opacity: 1; }
 /* שדה עם מילה קבועה בהתחלה (מכיל:) */
-.prefixed { position: relative; }
-.prefixed .prefix { position: absolute; inset-inline-start: 11px; top: 10px; color: #6f6560; pointer-events: none; line-height: 1.5; }
-.prefixed textarea { text-indent: 3.4em; }
 
 /* מארזים מוכנים */
 .boxes { margin-top: 24px; }
@@ -413,7 +410,7 @@ html.a11y-contrast .box-list > li, html.a11y-contrast input, html.a11y-contrast 
   border: 2px solid var(--line) !important; background-color: #fff !important; color: var(--chocolate) !important;
 }
 html.a11y-contrast .d-meta, html.a11y-contrast .hero-note, html.a11y-contrast input::placeholder,
-html.a11y-contrast textarea::placeholder, html.a11y-contrast .prefixed .prefix { color: var(--chocolate) !important; }
+html.a11y-contrast textarea::placeholder { color: var(--chocolate) !important; }
 html.a11y-contrast button:disabled { opacity: 0.55; border-style: dashed; }
 
 html.a11y-links a { text-decoration: underline !important; text-decoration-thickness: 2px !important; text-underline-offset: 4px; font-weight: 700 !important; }
@@ -518,3 +515,38 @@ html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after {
 }
 .steps li.current a { background: var(--chocolate); color: var(--cream); border-color: var(--chocolate); }
 .step-num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid currentColor; font-size: 0.875rem; }
+
+/* דף אודות (/about): פשוט, במרכז, עד 600 פיקסלים */
+.about-tools { display: flex; justify-content: flex-end; padding: 12px 5% 0; }
+.about { max-width: 600px; margin: 0 auto; padding: 24px 20px 56px; text-align: center; }
+.about-logo { width: 220px; max-width: 70%; height: auto; display: block; margin: 0 auto 8px; }
+.about h1 { font-size: 2.125rem; margin: 8px 0 12px; }
+.about-lead { font-size: 1.125rem; margin: 0 0 14px !important; }
+.about h2 { font-size: 1.25rem; justify-content: center; margin: 28px 0 6px; }
+.about p { margin: 0 0 8px; }
+.about a { color: var(--chocolate); display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+.about-links { margin-top: 36px !important; padding-top: 18px; border-top: 1px solid var(--line); }
+.about-copy { font-size: 0.875rem; color: #6d5a52; }
+
+/* דפים משפטיים (/privacy, /terms): כמו דף ההצהרה, בלי התפריטים של המערכת */
+.legal-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 5%; border-bottom: 1px solid var(--line); }
+.legal-home { display: inline-flex; align-items: center; min-height: 44px; }
+.legal-logo { height: 72px; width: auto; display: block; }
+.legal { padding-bottom: 48px; }
+.legal ul { padding-inline-start: 22px; }
+.legal li { margin-bottom: 6px; }
+.legal a { color: var(--chocolate); font-weight: 500; }
+.legal .contact a, .legal-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.legal-links { margin-top: 36px; padding-top: 12px; border-top: 1px solid var(--line); }
+.legal-links span { margin-inline: 4px; }
+
+/* הודעת עוגיות: שורה קבועה בתחתית המסך, לא חוסמת */
+.cookie-notice {
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: center; gap: 10px 18px; flex-wrap: wrap;
+  padding: 10px 5%; background: var(--card); border-top: 2px solid var(--chocolate);
+  box-shadow: 0 -4px 14px rgba(62, 39, 35, 0.12);
+}
+.cookie-notice p { margin: 0; font-size: 0.9375rem; }
+.cookie-notice a { color: var(--chocolate); font-weight: 500; }
+.cookie-notice button { flex: none; min-height: 44px; }

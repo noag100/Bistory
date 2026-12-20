@@ -17,7 +17,6 @@ const plainDate = (s: string) => {
   const [, m, d] = s.split('-').map(Number)
   return `${d}.${m}`
 }
-const allergens = (s: string | null) => (s ?? '').trim().replace(/^מכיל\s*:?\s*/, '')
 
 export default function HomeScreen() {
   const [collection, setCollection] = useState<Collection | null>(null)
@@ -118,7 +117,6 @@ export default function HomeScreen() {
                         <strong className="price">{money(it.price)} <span className="small">ליחידה</span></strong>
                       </div>
                       {it.description && <p>{it.description}</p>}
-                      {allergens(it.ingredients) && <p className="small"><strong>מידע לאלרגנים:</strong> מכיל: {allergens(it.ingredients)}</p>}
                       {it.available_quantity === 0 && <span className="pill sold">אזל השבוע</span>}
                       {it.available_quantity > 0 && it.available_quantity <= 5 && <span className="pill">נשארו {it.available_quantity}</span>}
                     </li>
