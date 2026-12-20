@@ -6,3 +6,9 @@ dist/
 בדיקות/
 .playwright-mcp/
 .vercel
+
+# קבצים של הגיבוי לדרייב: לא נכנסים לגרסה
+client_secret*.json
+client-secret*.json
+*.enc
+גיבויים/
