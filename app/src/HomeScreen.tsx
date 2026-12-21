@@ -56,7 +56,6 @@ export default function HomeScreen() {
 
   const stock = new Map(items.map(i => [i.id, i.available_quantity]))
   const open = !!collection && new Date(collection.closes_at) > new Date()
-  const closes = collection ? new Date(collection.closes_at) : null
 
   return (
     <>
@@ -67,12 +66,8 @@ export default function HomeScreen() {
           <h1 id="hero-title">לכל מארז יש סיפור.</h1>
           <p>בחרי את הביסים שלך, הוסיפי ברכה וצרי מארז אישי.</p>
           <a className="btn" href="#/build">להרכבת מארז</a>
-          {collection && closes && (
-            <p className="hero-note">
-              {open
-                ? <>הזמנות לשבוע הזה עד {dayDate(closes)} בשעה {hour(closes)}</>
-                : <>ההזמנות לשבוע הזה נסגרו. הקולקציה הבאה תעלה בקרוב.</>}
-            </p>
+          {collection && !open && (
+            <p className="hero-note">הקולקציה של השבוע הסתיימה. הקולקציה הבאה תעלה בקרוב.</p>
           )}
         </section>
 

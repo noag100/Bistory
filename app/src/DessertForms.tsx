@@ -38,7 +38,7 @@ function Field({ id, label, value, onChange, error, hint, multiline, type = 'tex
 }
 
 /** טופס הוספת קינוח חדש לקולקציה */
-export function AddDessert({ onAdded, onCancel }: { onAdded: (row: CollectionItem, d: Details) => void; onCancel: () => void }) {
+export function AddDessert({ collectionId, onAdded, onCancel }: { collectionId: number; onAdded: (row: CollectionItem, d: Details) => void; onCancel: () => void }) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [price, setPrice] = useState('')
@@ -65,8 +65,8 @@ export function AddDessert({ onAdded, onCancel }: { onAdded: (row: CollectionIte
     if (invalid || !supabase) return
     setSaving(true)
     setError(null)
-    const { data, error: err } = await supabase.rpc('demo_add_dessert', {
-      p_name: name, p_description: description, p_ingredients: '',
+    const { data, error: err } = await supabase.rpc('chef_add_dessert', {
+      p_collection_id: collectionId, p_name: name, p_description: description, p_ingredients: '',
       p_weekly_price: priceN, p_initial_quantity: qtyN, p_operation_key: key,
     })
     const row = (Array.isArray(data) ? data[0] : data) as CollectionItem | undefined
@@ -110,7 +110,7 @@ export function EditDessert({ item, details, onSaved, onCancel }: { item: Collec
     setSaving(true)
     setError(null)
     // השדה "רכיבים" כבר לא מוצג במסכים. שולחים את הערך הקיים כמו שהוא, כדי לא למחוק מידע מהמסד.
-    const { data, error: err } = await supabase.rpc('demo_update_dessert', { p_id: item.id, p_name: name, p_description: description, p_ingredients: details.ingredients ?? '' })
+    const { data, error: err } = await supabase.rpc('chef_update_dessert', { p_id: item.id, p_name: name, p_description: description, p_ingredients: details.ingredients ?? '' })
     const row = (Array.isArray(data) ? data[0] : data) as CollectionItem | undefined
     setSaving(false)
     if (err || !row) { setError(err ? friendlyError(err.message) : 'השינוי לא נשמר.'); return }

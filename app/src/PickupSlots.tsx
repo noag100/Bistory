@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { supabase } from './supabase'
+import { supabase, type Collection } from './supabase'
 import { friendlyError } from './errors'
 
 type Slot = { id: number; pickup_at: string; is_open: boolean; active_orders: number }
@@ -19,7 +19,7 @@ const WEEKDAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳']
 const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר']
 
 // תאריך בלוח השנה (YYYY-MM-DD) לפי שעון ישראל
-const israelDate = (at: Date) =>
+export const israelDate = (at: Date) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
 const ymd = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 const weekday = (day: string) => {
@@ -37,7 +37,7 @@ const dayLabel = (day: string) => {
 }
 
 // מחזיר את הרגע המדויק של תאריך ושעה בשעון ישראל, בלי קשר לאזור הזמן של המחשב.
-function israelTime(day: string, time: string): Date {
+export function israelTime(day: string, time: string): Date {
   const [y, mo, d] = day.split('-').map(Number)
   const [h, mi] = time.split(':').map(Number)
   const guess = Date.UTC(y, mo - 1, d, h, mi)
@@ -79,15 +79,19 @@ function hebrewDate(day: string) {
 }
 const hebrewFull = (day: string) => { const h = hebrewDate(day); return `${h.day} ב${h.month} ${h.year}` }
 
-export default function PickupSlots() {
+export default function PickupSlots({ collection }: { collection: Collection }) {
   const [slots, setSlots] = useState<Slot[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [rows, setRows] = useState<Record<number, RowState>>({})
   const [newDay, setNewDay] = useState('')
   const [newTime, setNewTime] = useState('')
-  const today = israelDate(new Date())
-  const lastDay = addDays(today, DAYS_AHEAD - 1)
+  // אפשר לבחור רק ימים בתוך תאריכי הקולקציה, מהיום והלאה, ועד DAYS_AHEAD ימים קדימה
+  const realToday = israelDate(new Date())
+  const today = collection.starts_on > realToday ? collection.starts_on : realToday
+  const maxDay = addDays(realToday, DAYS_AHEAD - 1)
+  const lastDay = collection.ends_on < maxDay ? collection.ends_on : maxDay
+  const canAdd = lastDay >= today
   const [open, setOpen] = useState(false)
   const popRef = useRef<HTMLDivElement>(null)
   const fieldRef = useRef<HTMLButtonElement>(null)
@@ -101,11 +105,11 @@ export default function PickupSlots() {
     if (!supabase) return
     setLoading(true)
     setLoadError(null)
-    const { data, error } = await supabase.rpc('demo_pickup_slots')
+    const { data, error } = await supabase.rpc('chef_pickup_slots', { p_collection_id: collection.id })
     if (error) setLoadError(`לא הצלחנו לקרוא את מועדי האיסוף. ${friendlyError(error.message)}`)
     else setSlots((data ?? []) as Slot[])
     setLoading(false)
-  }, [])
+  }, [collection.id])
 
   useEffect(() => {
     if (supabase) void load()
@@ -204,7 +208,7 @@ export default function PickupSlots() {
     if (!supabase || !picked || addError) return
     setAdding(true)
     setAddMsg(null)
-    const { data, error } = await supabase.rpc('demo_add_pickup_slot', { p_pickup_at: picked.toISOString() })
+    const { data, error } = await supabase.rpc('chef_add_pickup_slot', { p_collection_id: collection.id, p_pickup_at: picked.toISOString() })
     const row = (Array.isArray(data) ? data[0] : data) as Slot | undefined
     if (error || !row) {
       setAddMsg({ ok: false, text: `המועד לא נוסף. ${friendlyError(error?.message)}` })
@@ -221,7 +225,7 @@ export default function PickupSlots() {
   const toggle = async (slot: Slot) => {
     if (!supabase) return
     setRows(r => ({ ...r, [slot.id]: { kind: 'saving' } }))
-    const { data, error } = await supabase.rpc('demo_set_pickup_open', { p_id: slot.id, p_is_open: !slot.is_open })
+    const { data, error } = await supabase.rpc('chef_set_pickup_open', { p_id: slot.id, p_is_open: !slot.is_open })
     const row = (Array.isArray(data) ? data[0] : data) as Slot | undefined
     if (error || !row) {
       setRows(r => ({ ...r, [slot.id]: { kind: 'error', message: error ? friendlyError(error.message) : 'השינוי לא נשמר.' } }))
@@ -279,7 +283,8 @@ export default function PickupSlots() {
       )}
 
       <h3>הוספת מועד</h3>
-      <p className="small">בשבת אין מועדי איסוף, וביום שישי עד {FRIDAY_LAST}.</p>
+      {!canAdd ? <p className="small">הקולקציה הסתיימה, ולכן אי אפשר להוסיף לה מועדים.</p> : <>
+      <p className="small">בתוך תאריכי הקולקציה. בשבת אין מועדי איסוף, וביום שישי עד {FRIDAY_LAST}.</p>
       <label id="new-slot-label" htmlFor="new-slot-field">יום ושעה</label>
       <div className="date-wrap">
         <button
@@ -328,7 +333,7 @@ export default function PickupSlots() {
                       <span key={day} role="gridcell">
                         <button
                           type="button"
-                          className={`cal-day${day === newDay ? ' sel' : ''}${day === today ? ' today' : ''}${sat ? ' sat' : ''}${count ? ' has' : ''}`}
+                          className={`cal-day${day === newDay ? ' sel' : ''}${day === realToday ? ' today' : ''}${sat ? ' sat' : ''}${count ? ' has' : ''}`}
                           disabled={disabled}
                           data-day={day}
                           tabIndex={day === tabDay ? 0 : -1}
@@ -380,6 +385,7 @@ export default function PickupSlots() {
       <p className="save-status" role="status">
         {addMsg && (addMsg.ok ? addMsg.text : <span className="field-error">{addMsg.text}</span>)}
       </p>
+      </>}
     </section>
   )
 }

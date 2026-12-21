@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { configError, supabase, type CollectionItem } from './supabase'
+import { configError, supabase, type Collection, type CollectionItem } from './supabase'
 import PickupSlots from './PickupSlots'
 import { friendlyError } from './errors'
 import AdminLayout from './AdminHeader'
 import ReadyBoxes from './ReadyBoxes'
 import { AddDessert, EditDessert, type Details } from './DessertForms'
+import CollectionPanel from './CollectionPanel'
 
 type Draft = { price: string; listed: boolean }
 type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'error'; message: string }
@@ -37,6 +38,9 @@ function priceError(value: string): string | null {
 }
 
 export default function CollectionScreen() {
+  const [collections, setCollections] = useState<Collection[]>([])
+  const [selected, setSelected] = useState<number | null>(null)
+  const [colLoading, setColLoading] = useState(true)
   const [items, setItems] = useState<CollectionItem[]>([])
   const [drafts, setDrafts] = useState<Record<number, Draft>>({})
   const [saves, setSaves] = useState<Record<number, SaveState>>({})
@@ -52,11 +56,36 @@ export default function CollectionScreen() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(configError)
 
-  const load = useCallback(async () => {
+  // הקולקציות: האחרונה ראשונה. אחרי שינוי בוחרים את הקולקציה ששונתה.
+  const loadCollections = useCallback(async (pick?: number) => {
     if (!supabase) return
+    setColLoading(true)
+    setLoadError(null)
+    const { data, error } = await supabase.rpc('chef_collections')
+    if (error) {
+      setLoadError(`לא הצלחנו לקרוא את הקולקציות מהמסד. ${friendlyError(error.message)}`)
+      setColLoading(false)
+      setLoading(false)
+      return
+    }
+    const rows = (data ?? []) as Collection[]
+    setCollections(rows)
+    setSelected(s => pick ?? (rows.some(c => c.id === s) ? s : rows[0]?.id ?? null))
+    setColLoading(false)
+    if (rows.length === 0) setLoading(false)
+  }, [])
+
+  const load = useCallback(async () => {
+    if (!supabase || selected === null) return
     setLoading(true)
     setLoadError(null)
-    const [{ data, error }, det] = await Promise.all([supabase.rpc('demo_collection_items'), supabase.rpc('demo_dessert_details')])
+    setOpen(null)
+    setEditing(null)
+    setAdding(false)
+    const [{ data, error }, det] = await Promise.all([
+      supabase.rpc('chef_collection_items', { p_collection_id: selected }),
+      supabase.rpc('chef_dessert_details', { p_collection_id: selected }),
+    ])
     if (!det.error) {
       setDetails(Object.fromEntries(((det.data ?? []) as ({ id: number } & Details)[]).map(d => [d.id, { description: d.description, ingredients: d.ingredients }])))
     }
@@ -72,12 +101,14 @@ export default function CollectionScreen() {
       setHistory({})
     }
     setLoading(false)
-  }, [])
+  }, [selected])
 
   useEffect(() => {
-    if (supabase) void load()
-    else setLoading(false)
-  }, [load])
+    if (supabase) void loadCollections()
+    else { setLoading(false); setColLoading(false) }
+  }, [loadCollections])
+  useEffect(() => { void load() }, [load])
+  const current = collections.find(c => c.id === selected) ?? null
 
   const update = (id: number, patch: Partial<Draft>) => {
     setDrafts(d => ({ ...d, [id]: { ...d[id], ...patch } }))
@@ -89,7 +120,7 @@ export default function CollectionScreen() {
     const invalid = priceError(draft.price)
     if (invalid || !supabase) return
     setSaves(s => ({ ...s, [item.id]: { kind: 'saving' } }))
-    const { data, error } = await supabase.rpc('demo_update_collection_item', {
+    const { data, error } = await supabase.rpc('chef_update_collection_item', {
       p_id: item.id,
       p_weekly_price: Number(draft.price),
       p_is_listed: draft.listed,
@@ -107,7 +138,7 @@ export default function CollectionScreen() {
   const loadHistory = async (id: number) => {
     if (!supabase) return
     setHistory(h => ({ ...h, [id]: 'loading' }))
-    const { data, error } = await supabase.rpc('demo_stock_history', { p_id: id })
+    const { data, error } = await supabase.rpc('chef_stock_history', { p_id: id })
     setHistory(h => ({ ...h, [id]: error ? 'error' : ((data ?? []) as Movement[]) }))
   }
 
@@ -123,7 +154,7 @@ export default function CollectionScreen() {
     const key = stockKeys[item.id] ?? newKey()
     setStockKeys(k => ({ ...k, [item.id]: key }))
     setStockStates(s => ({ ...s, [item.id]: { kind: 'saving' } }))
-    const { data, error } = await supabase.rpc('demo_set_stock', {
+    const { data, error } = await supabase.rpc('chef_set_stock', {
       p_id: item.id,
       p_new_quantity: Number(value),
       p_operation_key: key,
@@ -148,18 +179,25 @@ export default function CollectionScreen() {
 
       <main id="main-content" tabIndex={-1}>
         <h1>ניהול קולקציה</h1>
-        <p className="notice" role="note">
-          המסך פתוח רק לקונדיטורית. הוא עובד על נתוני הדמה בלבד, ושינויים נשמרים במסד.
-        </p>
+        <p className="small">כאן פותחים קולקציה שבועית ומפרסמים אותה, מוסיפים ועורכים קינוחים, משנים מחיר שבועי, מסתירים או מציגים קינוח, מעדכנים מלאי, ומנהלים מארזים מוכנים ומועדי איסוף. כל שינוי במלאי נרשם ביומן תנועות המלאי.</p>
 
-        {items[0] && <p className="sub">{items[0].collection_name}</p>}
-        <p className="small">כאן מוסיפים ועורכים קינוחים, משנים מחיר שבועי, מסתירים או מציגים קינוח, מעדכנים מלאי, ומנהלים מארזים מוכנים ומועדי איסוף. כל שינוי במלאי נרשם ביומן תנועות המלאי.</p>
+        {colLoading && <p role="status">טוענת את הקולקציות…</p>}
+        {!colLoading && !(loadError && collections.length === 0) && (
+          <CollectionPanel
+            key={collections.length}
+            collections={collections}
+            current={current}
+            onSelect={id => { setSelected(id); setNotice(null) }}
+            onChanged={(id, text) => { setNotice(text); void loadCollections(id) }}
+          />
+        )}
 
-        {!loading && !loadError && !adding && (
+        {current && !loading && !loadError && !adding && (
           <button className="add-btn" onClick={() => { setAdding(true); setNotice(null) }}>+ הוספת קינוח</button>
         )}
         {adding && (
           <AddDessert
+            collectionId={current!.id}
             onCancel={() => setAdding(false)}
             onAdded={(row, d) => {
               setItems(list => [...list, row])
@@ -168,22 +206,23 @@ export default function CollectionScreen() {
               setStockDrafts(x => ({ ...x, [row.id]: String(row.available_quantity) }))
               setAdding(false)
               setNotice(`נוסף לקולקציה: ${row.display_name}`)
+              setCollections(cs => cs.map(c => (c.id === current!.id ? { ...c, items: c.items + 1 } : c)))
             }}
           />
         )}
         {notice && <p className="notice-ok" role="status">{notice}</p>}
 
-        {loading && <p role="status">טוענת את הקינוחים מהמסד…</p>}
+        {current && loading && <p role="status">טוענת את הקינוחים מהמסד…</p>}
 
         {loadError && (
           <div className="card error" role="alert">
             <p>{loadError}</p>
-            {supabase && <button onClick={() => void load()}>לנסות שוב</button>}
+            {supabase && <button onClick={() => void (current ? load() : loadCollections())}>לנסות שוב</button>}
           </div>
         )}
 
-        {!loading && !loadError && items.length === 0 && (
-          <p className="card">אין קינוחים בקולקציה. צריך לבדוק שנתוני הדמה קיימים במסד.</p>
+        {current && !loading && !loadError && items.length === 0 && (
+          <p className="card">אין עדיין קינוחים בקולקציה. מוסיפים עם "+ הוספת קינוח".</p>
         )}
 
         <div className="dlist">
@@ -343,10 +382,10 @@ export default function CollectionScreen() {
           })}
         </div>
 
-        {!loading && !loadError && items.length > 0 && <ReadyBoxes items={items} />}
-        {!loading && !loadError && items.length > 0 && <PickupSlots />}
+        {current && !loading && !loadError && items.length > 0 && <ReadyBoxes key={`boxes-${current.id}`} collectionId={current.id} items={items} />}
+        {current && !loading && !loadError && <PickupSlots key={`slots-${current.id}`} collection={current} />}
 
-        {!loading && !loadError && items.length > 0 && (
+        {current && !loading && !loadError && items.length > 0 && (
           <p className="small">
             רוצה לוודא שזה באמת במסד? משנים, שומרים ומרעננים את הדף (F5). הנתונים נטענים מחדש מ־Supabase.
           </p>

@@ -22,7 +22,7 @@ const sameComposition = (a: Record<number, number>, b: Record<number, number>) =
   return true
 }
 
-export default function ReadyBoxes({ items }: { items: CollectionItem[] }) {
+export default function ReadyBoxes({ collectionId, items }: { collectionId: number; items: CollectionItem[] }) {
   const [boxes, setBoxes] = useState<Box[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -38,11 +38,11 @@ export default function ReadyBoxes({ items }: { items: CollectionItem[] }) {
     if (!supabase) return
     setLoading(true)
     setLoadError(null)
-    const { data, error } = await supabase.rpc('demo_ready_boxes')
+    const { data, error } = await supabase.rpc('chef_ready_boxes', { p_collection_id: collectionId })
     if (error) setLoadError(`לא הצלחנו לקרוא את המארזים. ${friendlyError(error.message)}`)
     else setBoxes((data ?? []) as Box[])
     setLoading(false)
-  }, [])
+  }, [collectionId])
   useEffect(() => { if (supabase) void load(); else setLoading(false) }, [load])
 
   const original = draft?.id ? boxes.find(b => b.id === draft.id) ?? null : null
@@ -67,8 +67,8 @@ export default function ReadyBoxes({ items }: { items: CollectionItem[] }) {
     setSaving(true)
     setSaveError(null)
     const payload = Object.entries(draft.qty).filter(([, q]) => q > 0).map(([id, q]) => ({ collection_item_id: Number(id), quantity: q }))
-    const { data, error } = await supabase.rpc('demo_save_ready_box', {
-      p_id: draft.id, p_name: draft.name, p_description: draft.description, p_size: draft.size,
+    const { data, error } = await supabase.rpc('chef_save_ready_box', {
+      p_collection_id: collectionId, p_id: draft.id, p_name: draft.name, p_description: draft.description, p_size: draft.size,
       p_price: priceN, p_is_listed: draft.listed, p_items: payload,
     })
     const row = (Array.isArray(data) ? data[0] : data) as Box | undefined
@@ -82,7 +82,7 @@ export default function ReadyBoxes({ items }: { items: CollectionItem[] }) {
   const toggle = async (b: Box) => {
     if (!supabase) return
     setToggling(b.id)
-    const { data, error } = await supabase.rpc('demo_set_ready_box_listed', { p_id: b.id, p_is_listed: !b.is_listed })
+    const { data, error } = await supabase.rpc('chef_set_ready_box_listed', { p_id: b.id, p_is_listed: !b.is_listed })
     const row = (Array.isArray(data) ? data[0] : data) as Box | undefined
     setToggling(null)
     if (error || !row) { setNotice(`לא נשמר. ${friendlyError(error?.message)}`); return }

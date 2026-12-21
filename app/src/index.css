@@ -504,18 +504,9 @@ button.nav-link { background: none; font: inherit; color: inherit; cursor: point
   .admin-top .menu-btn + .a11y { margin-inline-start: 0; }
 }
 
-/* תחתית: כל המסכים (הדגמה) */
+/* תחתית */
 .foot { display: block; }
 .foot-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; }
-.foot nav.demo-map {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 32px;
-  margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line);
-}
-.demo-head { grid-column: 1 / -1; margin: 0; font-weight: 700; }
-.foot .demo-title { font-size: 1rem; margin: 6px 0 0; }
-.demo-list { list-style: none; margin: 0; padding: 0; }
-.demo-list li { display: flex; align-items: center; flex-wrap: wrap; }
-.demo-list a { min-width: 44px; } /* גם קישור עם מילה קצרה (כניסה) רחב 44 לפחות */
 
 /* שורת שלבי ההזמנה (פרקים) */
 .steps { list-style: none; margin: 0 0 28px; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
