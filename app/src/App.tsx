@@ -6,7 +6,8 @@ import OrdersScreen from './OrdersScreen'
 import AccessibilityStatement from './AccessibilityStatement'
 import { findScreen, needsLogin } from './screens'
 import LoginScreen from './LoginScreen'
-import { useSession } from './useSession'
+import { loadRole, useRole, useSession } from './useSession'
+import ChefOnly from './ChefOnly'
 import { findPublicPage } from './public-pages'
 import CookieNotice from './components/CookieNotice'
 
@@ -61,6 +62,7 @@ function Screens() {
   }, [])
 
   const { loading, session } = useSession()
+  const role = useRole()
 
   // מסך הכניסה אחרי שכבר נכנסו: עוברים לדף הבית
   useEffect(() => {
@@ -76,6 +78,19 @@ function Screens() {
   if (needsLogin(hash) || hash === routes.login) {
     if (loading) return <main id="main-content" tabIndex={-1} className="soon" aria-busy="true"><p>טוען…</p></main>
     if (!session) return <LoginScreen hash={hash} />
+  }
+  // מסכי הניהול: רק לקונדיטורית, לפי התפקיד מהמסד
+  if (hash.startsWith('#/admin')) {
+    if (role.loading) return <main id="main-content" tabIndex={-1} className="soon" aria-busy="true"><p>טוען…</p></main>
+    if (role.error) {
+      return (
+        <main id="main-content" tabIndex={-1} className="soon">
+          <p role="alert">לא הצלחנו לבדוק את ההרשאה. בדקי את החיבור לאינטרנט.</p>
+          <button type="button" className="btn" onClick={() => void loadRole(session?.user.id ?? null)}>לנסות שוב</button>
+        </main>
+      )
+    }
+    if (!role.isChef) return <ChefOnly />
   }
   return screen(hash)
 }

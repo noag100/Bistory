@@ -28,6 +28,39 @@ export function useSession(): State {
   return useSyncExternalStore(subscribe, () => state, () => state)
 }
 
+// התפקיד של מי שמחוברת (הסקיל permissions): 'pastry_chef' לקונדיטורית, 'customer' לכל חשבון אחר.
+// בא מהמסד (my_role), ונקשר למזהה המשתמשת ולא לאובייקט הסשן, שמשתנה בכל רענון של הכניסה.
+// מה שמגן על המידע הם הכללים במסד. המסכים רק הולכים אחריהם.
+type RoleState = { userId: string | null; role: string | null; loading: boolean; error: boolean }
+let roleState: RoleState = { userId: null, role: null, loading: false, error: false }
+const roleListeners = new Set<() => void>()
+const setRole = (next: RoleState) => { roleState = next; roleListeners.forEach(l => l()) }
+
+export async function loadRole(userId: string | null) {
+  if (!supabase || !userId) { setRole({ userId: null, role: null, loading: false, error: false }); return }
+  setRole({ userId, role: null, loading: true, error: false })
+  const { data, error } = await supabase.rpc('my_role')
+  if (roleState.userId !== userId) return
+  setRole({ userId, role: error ? null : (data as string | null), loading: false, error: !!error })
+}
+
+function subscribeRole(listener: () => void) {
+  roleListeners.add(listener)
+  return () => { roleListeners.delete(listener) }
+}
+
+/** התפקיד של מי שמחוברת. נטען פעם אחת לכל משתמשת. */
+export function useRole(): RoleState & { isChef: boolean } {
+  const { session } = useSession()
+  const st = useSyncExternalStore(subscribeRole, () => roleState, () => roleState)
+  const userId = session?.user.id ?? null
+  if (userId !== st.userId && !(userId === null && st.userId === null)) {
+    queueMicrotask(() => { if (roleState.userId !== userId) void loadRole(userId) })
+    return { userId, role: null, loading: !!userId, error: false, isChef: false }
+  }
+  return { ...st, isChef: st.role === 'pastry_chef' }
+}
+
 /** השם של מי שמחוברת: השם מגוגל, ואם אין, המייל */
 export function userName(session: Session) {
   return (session.user.user_metadata?.full_name as string | undefined) || session.user.email || ''

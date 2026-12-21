@@ -1,7 +1,7 @@
 import AccessibilityMenu from './components/AccessibilityMenu'
 import { adminScreens, customerScreens, type Screen } from './screens'
 import { useDisclosure } from './useDisclosure'
-import { signOut, userName, useSession } from './useSession'
+import { signOut, userName, useRole, useSession } from './useSession'
 
 const menu = customerScreens.filter(s => s.kind === 'menu' && s.hash !== '#/login')
 const login = customerScreens.find(s => s.hash === '#/login')!
@@ -80,6 +80,7 @@ function ScreenList({ title, items }: { title: string; items: Screen[] }) {
 }
 
 export function Footer({ admin = false }: { admin?: boolean }) {
+  const { isChef } = useRole()
   return (
     <footer className="foot">
       <div className="foot-row">
@@ -88,13 +89,13 @@ export function Footer({ admin = false }: { admin?: boolean }) {
           <a href="/privacy">מדיניות פרטיות</a>
           <a href="/terms">תנאי שימוש</a>
           <a href="#/accessibility">הצהרת נגישות</a>
-          {admin ? <a href="#/">לדף הבית</a> : <a href="#/admin/catalog">לניהול העסק (הדגמה)</a>}
+          {admin ? <a href="#/">לדף הבית</a> : isChef && <a href="#/admin/catalog">לניהול העסק</a>}
         </span>
       </div>
       <nav className="demo-map" aria-label="כל המסכים (הדגמה)">
         <p className="demo-head">כל המסכים (הדגמה)</p>
         <ScreenList title="ללקוחה" items={customerScreens} />
-        <ScreenList title="לקונדיטורית" items={adminScreens} />
+        {isChef && <ScreenList title="לקונדיטורית" items={adminScreens} />}
       </nav>
     </footer>
   )
