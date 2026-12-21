@@ -3,6 +3,8 @@ import HomeScreen from './HomeScreen'
 import CollectionScreen from './CollectionScreen'
 import ComingSoon from './ComingSoon'
 import OrdersScreen from './OrdersScreen'
+import UsersScreen from './UsersScreen'
+import NoAccess from './NoAccess'
 import AccessibilityStatement from './AccessibilityStatement'
 import { findScreen, needsLogin } from './screens'
 import LoginScreen, { returnAfterLogin } from './LoginScreen'
@@ -16,6 +18,7 @@ export const routes = {
   home: '#/',
   catalog: '#/admin/catalog',
   orders: '#/admin/orders',
+  users: '#/admin/users',
   accessibility: '#/accessibility',
   login: '#/login',
 } as const
@@ -82,6 +85,8 @@ function Screens() {
     if (loading) return <main id="main-content" tabIndex={-1} className="soon" aria-busy="true"><p>טוען…</p></main>
     if (!session) return <LoginScreen hash={hash} />
   }
+  // מי שהורדה לה הגישה (מסך "משתמשות"): "אין לך גישה" בכל מסך פנימי
+  if (session && role.role === 'blocked') return <NoAccess />
   // מסכי הניהול: רק לקונדיטורית, לפי התפקיד מהמסד
   if (hash.startsWith('#/admin')) {
     if (role.loading) return <main id="main-content" tabIndex={-1} className="soon" aria-busy="true"><p>טוען…</p></main>
@@ -101,6 +106,7 @@ function Screens() {
 function screen(hash: string) {
   if (hash === routes.catalog) return <CollectionScreen />
   if (hash === routes.orders) return <OrdersScreen />
+  if (hash === routes.users) return <UsersScreen />
   if (hash === routes.accessibility) return <AccessibilityStatement />
   const s = findScreen(hash)
   if (s && !s.built) return <ComingSoon hash={hash} />

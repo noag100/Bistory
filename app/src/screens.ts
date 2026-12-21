@@ -18,6 +18,7 @@ export const adminScreens: Screen[] = [
   { hash: '#/admin/catalog', label: 'ניהול קולקציה', built: true, kind: 'menu' },
   { hash: '#/admin/orders', label: 'ניהול הזמנות', built: true, kind: 'menu' },
   { hash: '#/admin/work', label: 'יום העבודה', built: false, kind: 'menu' },
+  { hash: '#/admin/users', label: 'משתמשות', built: true, kind: 'menu' },
 ]
 
 /** שלבי ההזמנה, לפי הסדר: מוצגים כשורת פרקים במסכים האלה. */
