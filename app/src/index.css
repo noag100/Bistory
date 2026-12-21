@@ -563,3 +563,12 @@ button.nav-link { background: none; font: inherit; color: inherit; cursor: point
 .cookie-notice p { margin: 0; font-size: 0.9375rem; }
 .cookie-notice a { color: var(--chocolate); font-weight: 500; }
 .cookie-notice button { flex: none; min-height: 44px; }
+
+/* מסך משתמשות */
+input[type='email'] {
+  font: inherit; display: block; width: 100%; min-height: 44px; padding: 10px;
+  border: 1px solid #8a7262; border-radius: 8px; background: white; color: var(--chocolate);
+}
+.u-select { font: inherit; display: block; width: 100%; min-height: 44px; border: 1px solid #8a7262; border-radius: 8px; padding: 0 12px; background: #fff; color: var(--chocolate); }
+.u-title { font-size: 1.125rem; margin: 0; overflow-wrap: anywhere; }
+#invite-box input[type='text'] { flex: 1; min-width: 0; }
