@@ -79,7 +79,17 @@ function ScreenList({ title, items }: { title: string; items: Screen[] }) {
   )
 }
 
-export function Footer({ admin = false }: { admin?: boolean }) {
+/** מסך בלי תפריט ("אין לך גישה"): רק הלוגו, בלי קישור, ותפריט הנגישות */
+export function BareHeader() {
+  return (
+    <header className="top cust-top">
+      <img src="/logo.svg" alt="BISTORY — כל ביס אגדה" className="logo" />
+      <AccessibilityMenu />
+    </header>
+  )
+}
+
+export function Footer({ admin = false, bare = false }: { admin?: boolean; bare?: boolean }) {
   const { isChef } = useRole()
   return (
     <footer className="foot">
@@ -89,14 +99,14 @@ export function Footer({ admin = false }: { admin?: boolean }) {
           <a href="/privacy">מדיניות פרטיות</a>
           <a href="/terms">תנאי שימוש</a>
           <a href="#/accessibility">הצהרת נגישות</a>
-          {admin ? <a href="#/">לדף הבית</a> : isChef && <a href="#/admin/catalog">לניהול העסק</a>}
+          {bare ? null : admin ? <a href="#/">לדף הבית</a> : isChef && <a href="#/admin/catalog">לניהול העסק</a>}
         </span>
       </div>
-      <nav className="demo-map" aria-label="כל המסכים (הדגמה)">
+      {!bare && <nav className="demo-map" aria-label="כל המסכים (הדגמה)">
         <p className="demo-head">כל המסכים (הדגמה)</p>
         <ScreenList title="ללקוחה" items={customerScreens} />
         {isChef && <ScreenList title="לקונדיטורית" items={adminScreens} />}
-      </nav>
+      </nav>}
     </footer>
   )
 }

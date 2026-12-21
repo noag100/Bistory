@@ -86,7 +86,7 @@ function Screens() {
     if (!session) return <LoginScreen hash={hash} />
   }
   // מי שהורדה לה הגישה (מסך "משתמשות"): "אין לך גישה" בכל מסך פנימי
-  if (session && role.role === 'blocked') return <NoAccess />
+  if (session && role.role === 'blocked' && hash !== routes.accessibility) return <NoAccess />
   // מסכי הניהול: רק לקונדיטורית, לפי התפקיד מהמסד
   if (hash.startsWith('#/admin')) {
     if (role.loading) return <main id="main-content" tabIndex={-1} className="soon" aria-busy="true"><p>טוען…</p></main>
