@@ -4,7 +4,16 @@ import { CustomerHeader, Footer } from './CustomerHeader'
 import { supabase, configError } from './supabase'
 
 // מסך הכניסה: כניסה עם גוגל בלבד, לפי התכנון. מופיע ב־#/login, ובכל מסך שדורש כניסה כשאין סשן.
-// אחרי הכניסה חוזרים לדף הבית. הכתובת קבועה בקוד, ולא נלקחת מפרמטר בכתובת.
+// גוגל חוזרת תמיד לדף הבית (כתובת קבועה בקוד). את המסך שממנו נכנסו שומרים ב־sessionStorage,
+// ו־App מחזיר אליו אחרי הכניסה (returnAfterLogin). גוגל מציגה תמיד את רשימת החשבונות.
+
+const RETURN_KEY = 'bistory-return'
+
+export function returnAfterLogin(): string | null {
+  const h = sessionStorage.getItem(RETURN_KEY)
+  sessionStorage.removeItem(RETURN_KEY)
+  return h && /^#\/[a-z0-9/-]*$/.test(h) && h !== '#/login' ? h : null
+}
 
 function GoogleMark() {
   return (
@@ -25,9 +34,10 @@ export default function LoginScreen({ hash = '#/login' }: { hash?: string }) {
     if (!supabase) return
     setBusy(true)
     setError(null)
+    if (hash !== '#/login') sessionStorage.setItem(RETURN_KEY, hash)
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/` },
+      options: { redirectTo: `${window.location.origin}/`, queryParams: { prompt: 'select_account' } },
     })
     if (error) {
       setBusy(false)
