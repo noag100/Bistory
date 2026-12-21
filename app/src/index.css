@@ -448,6 +448,16 @@ html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after {
 .cust-nav .nav-link.current { border-color: var(--chocolate); }
 .cust-nav .login-item { margin-inline-start: 8px; }
 .cust-nav .nav-link.login { border-color: var(--chocolate); }
+.user-item { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.user-name { font-weight: 600; }
+button.nav-link { background: none; font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--chocolate); }
+.side-user { margin-top: 12px; padding-inline: 12px; }
+.login-screen { max-width: 520px; margin: 0 auto; padding: 56px 24px; text-align: center; }
+.login-screen h1 { margin-bottom: 8px; }
+.google-btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; padding: 10px 22px; margin-top: 16px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #1f1f1f; font: inherit; font-weight: 600; cursor: pointer; }
+.google-btn:hover { box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.google-btn:disabled { opacity: .7; cursor: progress; }
+.login-error { color: #a1263f; font-weight: 600; margin-top: 12px; }
 @media (max-width: 760px) {
   .cust-top .menu-btn { display: inline-flex; margin-inline-start: auto; }
   .cust-top .menu-btn + .cust-nav + .a11y { margin-inline-start: 0; }

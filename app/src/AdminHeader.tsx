@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import AccessibilityMenu from './components/AccessibilityMenu'
-import { Footer, Soon } from './CustomerHeader'
+import { Footer, Soon, UserItem } from './CustomerHeader'
 import { adminScreens } from './screens'
 import { useDisclosure } from './useDisclosure'
 
@@ -27,6 +27,7 @@ export default function AdminLayout({ current = '', children }: { current?: stri
           ))}
         </ul>
         <a className="side-link side-out" href="#/">לאתר ללקוחות</a>
+        <div className="side-user"><UserItem /></div>
       </aside>
       {open && <div className="side-backdrop" aria-hidden="true" />}
       <div className="admin-body">
