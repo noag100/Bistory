@@ -149,8 +149,7 @@ export default function CollectionScreen() {
       <main id="main-content" tabIndex={-1}>
         <h1>ניהול קולקציה</h1>
         <p className="notice" role="note">
-          גישה זמנית: המסך עובד על נתוני הדמה בלבד, ושינויים נשמרים במסד. עד שיוגדרו ההרשאות, כל מי שנכנסה
-          עם Google רואה אותו. אחר כך הוא יהיה פתוח רק לקונדיטורית.
+          המסך פתוח רק לקונדיטורית. הוא עובד על נתוני הדמה בלבד, ושינויים נשמרים במסד.
         </p>
 
         {items[0] && <p className="sub">{items[0].collection_name}</p>}
