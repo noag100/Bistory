@@ -1,5 +1,5 @@
 import AccessibilityMenu from './components/AccessibilityMenu'
-import { adminScreens, customerScreens, type Screen } from './screens'
+import { customerScreens } from './screens'
 import { useDisclosure } from './useDisclosure'
 import { signOut, userName, useRole, useSession } from './useSession'
 
@@ -63,22 +63,6 @@ export function UserItem({ current = '' }: { current?: string }) {
   )
 }
 
-function ScreenList({ title, items }: { title: string; items: Screen[] }) {
-  return (
-    <div>
-      <h2 className="demo-title">{title}</h2>
-      <ul className="demo-list">
-        {items.map(s => (
-          <li key={s.hash}>
-            <a href={s.hash}>{s.label}</a>
-            {!s.built && <>{' '}<Soon /></>}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
 /** מסך בלי תפריט ("אין לך גישה"): רק הלוגו, בלי קישור, ותפריט הנגישות */
 export function BareHeader() {
   return (
@@ -102,11 +86,6 @@ export function Footer({ admin = false, bare = false }: { admin?: boolean; bare?
           {bare ? null : admin ? <a href="#/">לדף הבית</a> : isChef && <a href="#/admin/catalog">לניהול העסק</a>}
         </span>
       </div>
-      {!bare && <nav className="demo-map" aria-label="כל המסכים (הדגמה)">
-        <p className="demo-head">כל המסכים (הדגמה)</p>
-        <ScreenList title="ללקוחה" items={customerScreens} />
-        {isChef && <ScreenList title="לקונדיטורית" items={adminScreens} />}
-      </nav>}
     </footer>
   )
 }

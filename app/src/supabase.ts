@@ -24,3 +24,14 @@ export type CollectionItem = {
   is_listed: boolean
   is_secret: boolean
 }
+
+export type Collection = {
+  id: number
+  name: string
+  starts_on: string
+  ends_on: string
+  closes_at: string
+  is_published: boolean
+  items: number
+  active_orders: number
+}

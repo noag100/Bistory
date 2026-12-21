@@ -65,7 +65,7 @@ export default function OrdersScreen() {
     if (!supabase) return
     setLoading(true)
     setLoadError(null)
-    const { data, error } = await supabase.rpc('demo_orders')
+    const { data, error } = await supabase.rpc('chef_orders')
     if (error) setLoadError(`לא הצלחנו לקרוא את ההזמנות מהמסד. ${friendlyError(error.message)}`)
     else setOrders((data ?? []) as Order[])
     setLoading(false)
@@ -104,9 +104,6 @@ export default function OrdersScreen() {
       <AdminLayout current="#/admin/orders">
       <main id="main-content" tabIndex={-1}>
         <h1>ניהול הזמנות</h1>
-        <p className="notice" role="note">
-          המסך פתוח רק לקונדיטורית. הוא עובד על הזמנות הדמה בלבד, ושינויים נשמרים במסד.
-        </p>
         <p className="small">
           כל ההזמנות מאושרות אוטומטית בשליחה. כאן מעדכנים מצב עד האיסוף, מסמנים תשלום ומבטלים לאחר פנייה של לקוחה.
           הזמנות לא נמחקות: הזמנה שבוטלה נשארת בהיסטוריה.
@@ -200,7 +197,7 @@ export default function OrdersScreen() {
                             {flow.map(s => <option key={s} value={s}>{statusLabel[s]}</option>)}
                           </select>
                           <button
-                            onClick={() => void run(o, 'demo_set_order_status', { p_id: o.id, p_status: draft }, r => `המצב עודכן: ${statusLabel[r.status]}`)}
+                            onClick={() => void run(o, 'chef_set_order_status', { p_id: o.id, p_status: draft }, r => `המצב עודכן: ${statusLabel[r.status]}`)}
                             disabled={busy === o.id || draft === o.status}
                           >
                             {busy === o.id ? 'שומרת…' : 'עדכון מצב'}
@@ -211,7 +208,7 @@ export default function OrdersScreen() {
                           <button
                             className="secondary"
                             disabled={busy === o.id}
-                            onClick={() => void run(o, 'demo_set_order_paid', { p_id: o.id, p_paid: o.payment_status !== 'paid' }, r => (r.payment_status === 'paid' ? 'סומן: שולם' : 'סומן: לא שולם'))}
+                            onClick={() => void run(o, 'chef_set_order_paid', { p_id: o.id, p_paid: o.payment_status !== 'paid' }, r => (r.payment_status === 'paid' ? 'סומן: שולם' : 'סומן: לא שולם'))}
                           >
                             {o.payment_status === 'paid' ? 'סימון לא שולם' : 'סימון שולם'}
                           </button>
@@ -234,7 +231,7 @@ export default function OrdersScreen() {
                                 className="danger-solid"
                                 data-confirm={o.id}
                                 disabled={busy === o.id}
-                                onClick={() => void run(o, 'demo_cancel_order', { p_id: o.id }, r => (r.inventory_returned ? 'ההזמנה בוטלה והכמויות חזרו למלאי.' : 'ההזמנה בוטלה. המלאי לא הוחזר.'))}
+                                onClick={() => void run(o, 'chef_cancel_order', { p_id: o.id }, r => (r.inventory_returned ? 'ההזמנה בוטלה והכמויות חזרו למלאי.' : 'ההזמנה בוטלה. המלאי לא הוחזר.'))}
                               >
                                 {busy === o.id ? 'מבטלת…' : 'כן, לבטל'}
                               </button>
