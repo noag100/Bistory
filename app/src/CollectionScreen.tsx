@@ -382,8 +382,8 @@ export default function CollectionScreen() {
           })}
         </div>
 
-        {current && !loading && !loadError && items.length > 0 && <ReadyBoxes key={current.id} collectionId={current.id} items={items} />}
-        {current && !loading && !loadError && <PickupSlots key={current.id} collection={current} />}
+        {current && !loading && !loadError && items.length > 0 && <ReadyBoxes key={`boxes-${current.id}`} collectionId={current.id} items={items} />}
+        {current && !loading && !loadError && <PickupSlots key={`slots-${current.id}`} collection={current} />}
 
         {current && !loading && !loadError && items.length > 0 && (
           <p className="small">
