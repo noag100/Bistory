@@ -5,7 +5,7 @@ import ComingSoon from './ComingSoon'
 import OrdersScreen from './OrdersScreen'
 import AccessibilityStatement from './AccessibilityStatement'
 import { findScreen, needsLogin } from './screens'
-import LoginScreen from './LoginScreen'
+import LoginScreen, { returnAfterLogin } from './LoginScreen'
 import { loadRole, useRole, useSession } from './useSession'
 import ChefOnly from './ChefOnly'
 import { findPublicPage } from './public-pages'
@@ -64,9 +64,12 @@ function Screens() {
   const { loading, session } = useSession()
   const role = useRole()
 
-  // מסך הכניסה אחרי שכבר נכנסו: עוברים לדף הבית
+  // אחרי הכניסה: חוזרים למסך שממנו נכנסו. ממסך הכניסה עצמו: לדף הבית
   useEffect(() => {
-    if (session && hash === routes.login) window.location.hash = routes.home
+    if (!session) return
+    const back = returnAfterLogin()
+    if (back) window.location.hash = back
+    else if (hash === routes.login) window.location.hash = routes.home
   }, [session, hash])
 
   useEffect(() => {
