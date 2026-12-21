@@ -8,7 +8,11 @@ export const configError = !url || !key
   ? 'חסרים פרטי החיבור ל־Supabase. צריך למלא את הקובץ app/.env.local לפי app/.env.example, ולהפעיל מחדש את השרת.'
   : null
 
-export const supabase = configError ? null : createClient(url!, key!)
+// כניסה עם גוגל (הסקיל google-login): הסשן נשמר בדפדפן ומתחדש לבד, והכניסה נקלטת מהכתובת אחרי החזרה מגוגל (PKCE).
+// כשיש סשן, כל בקשה למסד נשלחת בשם מי שמחוברת. לקוח אחד בלבד במערכת: לא יוצרים לקוח שני.
+export const supabase = configError ? null : createClient(url!, key!, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+})
 
 export type CollectionItem = {
   id: number

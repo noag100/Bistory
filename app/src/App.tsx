@@ -4,7 +4,9 @@ import CollectionScreen from './CollectionScreen'
 import ComingSoon from './ComingSoon'
 import OrdersScreen from './OrdersScreen'
 import AccessibilityStatement from './AccessibilityStatement'
-import { findScreen } from './screens'
+import { findScreen, needsLogin } from './screens'
+import LoginScreen from './LoginScreen'
+import { useSession } from './useSession'
 import { findPublicPage } from './public-pages'
 import CookieNotice from './components/CookieNotice'
 
@@ -14,6 +16,7 @@ export const routes = {
   catalog: '#/admin/catalog',
   orders: '#/admin/orders',
   accessibility: '#/accessibility',
+  login: '#/login',
 } as const
 
 const current = () => (window.location.hash && window.location.hash !== '#' ? window.location.hash : routes.home)
@@ -57,11 +60,23 @@ function Screens() {
     return () => window.removeEventListener('hashchange', on)
   }, [])
 
+  const { loading, session } = useSession()
+
+  // מסך הכניסה אחרי שכבר נכנסו: עוברים לדף הבית
+  useEffect(() => {
+    if (session && hash === routes.login) window.location.hash = routes.home
+  }, [session, hash])
+
   useEffect(() => {
     const title = hash === routes.home ? 'כל ביס אגדה' : hash === routes.accessibility ? 'הצהרת נגישות' : findScreen(hash)?.label ?? 'כל ביס אגדה'
     document.title = `BISTORY — ${title}`
   }, [hash])
 
+  // עד שהבדיקה הראשונה של הכניסה מסתיימת, מסך שדורש כניסה מראה טעינה, ולא את מסך הכניסה
+  if (needsLogin(hash) || hash === routes.login) {
+    if (loading) return <main id="main-content" tabIndex={-1} className="soon" aria-busy="true"><p>טוען…</p></main>
+    if (!session) return <LoginScreen hash={hash} />
+  }
   return screen(hash)
 }
 

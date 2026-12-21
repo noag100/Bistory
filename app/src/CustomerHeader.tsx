@@ -1,6 +1,7 @@
 import AccessibilityMenu from './components/AccessibilityMenu'
 import { adminScreens, customerScreens, type Screen } from './screens'
 import { useDisclosure } from './useDisclosure'
+import { signOut, userName, useSession } from './useSession'
 
 const menu = customerScreens.filter(s => s.kind === 'menu' && s.hash !== '#/login')
 const login = customerScreens.find(s => s.hash === '#/login')!
@@ -35,14 +36,30 @@ export function CustomerHeader({ current = '' }: { current?: string }) {
             </li>
           ))}
           <li className="login-item">
-            <a className={`nav-link login${current === login.hash ? ' current' : ''}`} href={login.hash} aria-current={current === login.hash ? 'page' : undefined}>
-              {login.label}{!login.built && <>{' '}<Soon /></>}
-            </a>
+            <UserItem current={current} />
           </li>
         </ul>
       </nav>
       <AccessibilityMenu />
     </header>
+  )
+}
+
+/** בתפריט: מי שמחוברת, עם יציאה. בלי כניסה: קישור למסך הכניסה. */
+export function UserItem({ current = '' }: { current?: string }) {
+  const { session } = useSession()
+  if (session) {
+    return (
+      <span className="user-item">
+        <span className="user-name"><bdi>{userName(session)}</bdi></span>
+        <button type="button" className="nav-link login" onClick={signOut}>יציאה</button>
+      </span>
+    )
+  }
+  return (
+    <a className={`nav-link login${current === login.hash ? ' current' : ''}`} href={login.hash} aria-current={current === login.hash ? 'page' : undefined}>
+      {login.label}
+    </a>
   )
 }
 

@@ -11,7 +11,7 @@ export const customerScreens: Screen[] = [
   { hash: '#/order-confirmed', label: 'אישור הזמנה', built: false, kind: 'step' },
   { hash: '#/my-orders', label: 'ההזמנות שלי', built: false, kind: 'menu' },
   { hash: '#/card', label: 'כרטיס ברכה', built: false, kind: 'link' },
-  { hash: '#/login', label: 'כניסה', built: false, kind: 'menu' },
+  { hash: '#/login', label: 'כניסה', built: true, kind: 'menu' },
 ]
 
 export const adminScreens: Screen[] = [
@@ -22,6 +22,10 @@ export const adminScreens: Screen[] = [
 
 /** שלבי ההזמנה, לפי הסדר: מוצגים כשורת פרקים במסכים האלה. */
 export const orderSteps = ['#/build', '#/checkout', '#/order-confirmed']
+
+/** מסכים שדורשים כניסה. דף הבית, הרכבת מארז וכרטיס ברכה (מקישור) פתוחים גם לאורחת, לפי התכנון. */
+export const needsLogin = (hash: string) =>
+  hash.startsWith('#/admin') || ['#/my-orders', '#/checkout', '#/order-confirmed'].includes(hash)
 
 export const allScreens = [...customerScreens, ...adminScreens]
 export const findScreen = (hash: string) => allScreens.find(s => s.hash === hash)
