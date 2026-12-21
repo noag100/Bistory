@@ -1,33 +1,27 @@
 import { useState } from 'react'
 import { supabase, type Collection } from './supabase'
 import { friendlyError } from './errors'
-import { israelDate, israelTime } from './PickupSlots'
+import { israelDate } from './PickupSlots'
 
-const TZ = 'Asia/Jerusalem'
 const plainDate = (s: string) => {
   const [y, m, d] = s.split('-').map(Number)
   return `${d}.${m}.${y}`
 }
-const closesText = (iso: string) =>
-  new Date(iso).toLocaleString('he-IL', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
-const israelClock = (iso: string) =>
-  new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso))
 const addDays = (day: string, n: number) => {
   const [y, m, d] = day.split('-').map(Number)
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
 
-type Form = { name: string; starts: string; ends: string; closeDay: string; closeTime: string; copyFrom: string }
+type Form = { name: string; starts: string; ends: string; copyFrom: string }
 
 function emptyForm(latest: Collection | undefined): Form {
   const today = israelDate(new Date())
-  // ברירת מחדל: מהיום שאחרי סיום הקולקציה האחרונה (או מהיום), לשבוע, וסגירת הזמנות שלושה ימים לפני הסוף ב־20:00
+  // ברירת מחדל: מהיום שאחרי סיום הקולקציה האחרונה (או מהיום), לשבוע, עם העתקת הקינוחים של הקולקציה האחרונה
   const starts = latest && latest.ends_on >= today ? addDays(latest.ends_on, 1) : today
-  const ends = addDays(starts, 6)
-  return { name: '', starts, ends, closeDay: addDays(ends, -3), closeTime: '20:00', copyFrom: latest ? String(latest.id) : '' }
+  return { name: '', starts, ends: addDays(starts, 6), copyFrom: latest ? String(latest.id) : '' }
 }
 const formOf = (c: Collection): Form => ({
-  name: c.name, starts: c.starts_on, ends: c.ends_on, closeDay: israelDate(new Date(c.closes_at)), closeTime: israelClock(c.closes_at), copyFrom: '',
+  name: c.name, starts: c.starts_on, ends: c.ends_on, copyFrom: '',
 })
 
 function formErrors(f: Form, isNew: boolean): Record<string, string | null> {
@@ -40,8 +34,6 @@ function formErrors(f: Form, isNew: boolean): Record<string, string | null> {
       : f.starts && f.ends < f.starts ? 'תאריך הסיום לפני תאריך ההתחלה.'
       : f.starts && f.ends > addDays(f.starts, 13) ? 'קולקציה יכולה להימשך עד שבועיים.'
       : isNew && f.ends < today ? 'תאריך הסיום כבר עבר.' : null,
-    close: !f.closeDay || !f.closeTime ? 'צריך יום ושעה לסגירת ההזמנות.'
-      : f.ends && f.closeDay > f.ends ? 'סגירת ההזמנות צריכה להיות עד תאריך הסיום.' : null,
   }
 }
 
@@ -75,12 +67,11 @@ function CollectionForm({ collections, editing, onDone, onCancel }: {
     if (!supabase) return
     setSaving(true)
     setError(null)
-    const closes = israelTime(f.closeDay, f.closeTime).toISOString()
     const { data, error: err } = isNew
       ? await supabase.rpc('chef_create_collection', {
-          p_name: f.name, p_starts_on: f.starts, p_ends_on: f.ends, p_closes_at: closes, p_copy_from: f.copyFrom ? Number(f.copyFrom) : null,
+          p_name: f.name, p_starts_on: f.starts, p_ends_on: f.ends, p_copy_from: f.copyFrom ? Number(f.copyFrom) : null,
         })
-      : await supabase.rpc('chef_update_collection', { p_id: editing!.id, p_name: f.name, p_starts_on: f.starts, p_ends_on: f.ends, p_closes_at: closes })
+      : await supabase.rpc('chef_update_collection', { p_id: editing!.id, p_name: f.name, p_starts_on: f.starts, p_ends_on: f.ends })
     setSaving(false)
     const id = Number(Array.isArray(data) ? data[0] : data)
     if (err || !id) { setError(err ? friendlyError(err.message) : 'לא נשמר.'); return }
@@ -94,7 +85,7 @@ function CollectionForm({ collections, editing, onDone, onCancel }: {
     <form className="card add-card" noValidate onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }} aria-labelledby={`${p}-title`}>
       <h2 id={`${p}-title`}>{isNew ? 'קולקציה חדשה' : 'עריכת פרטי הקולקציה'}</h2>
       {field('name', `${p}-name`, 'שם הקולקציה', (
-        <input id={`${p}-name`} type="text" value={f.name} placeholder="למשל: קולקציית חנוכה" onChange={e => set({ name: e.target.value })} {...aria('name', `${p}-name`)} />
+        <input id={`${p}-name`} type="text" value={f.name} placeholder="למשל: שבוע 27.12" onChange={e => set({ name: e.target.value })} {...aria('name', `${p}-name`)} />
       ))}
       <div className="two">
         {field('starts', `${p}-starts`, 'מתאריך', (
@@ -104,15 +95,7 @@ function CollectionForm({ collections, editing, onDone, onCancel }: {
           <input id={`${p}-ends`} type="date" value={f.ends} min={f.starts} onChange={e => set({ ends: e.target.value })} {...aria('ends', `${p}-ends`)} />
         ))}
       </div>
-      <div className="two">
-        {field('close', `${p}-closeday`, 'סגירת הזמנות: יום', (
-          <input id={`${p}-closeday`} type="date" value={f.closeDay} max={f.ends} onChange={e => set({ closeDay: e.target.value })} {...aria('close', `${p}-closeday`)} />
-        ))}
-        <div>
-          <label htmlFor={`${p}-closetime`}>סגירת הזמנות: שעה <span aria-hidden="true">*</span></label>
-          <input id={`${p}-closetime`} type="time" value={f.closeTime} onChange={e => set({ closeTime: e.target.value })} />
-        </div>
-      </div>
+      <p className="small">לקוחות מזמינות עד 48 שעות לפני מועד האיסוף. אין מועד סגירה נפרד.</p>
       {isNew && collections.length > 0 && (
         <>
           <label htmlFor={`${p}-copy`}>העתקת קינוחים</label>
@@ -122,7 +105,7 @@ function CollectionForm({ collections, editing, onDone, onCancel }: {
               <option key={c.id} value={c.id}>מ"{c.name}" ({plainDate(c.starts_on)}), {c.items} קינוחים</option>
             ))}
           </select>
-          <p id={`${p}-copy-hint`} className="small">מועתקים השם, המחיר, מוצג או מוסתר, והטעימה הסודית. המלאי מתחיל מ־0, ומועדי איסוף ומארזים לא מועתקים.</p>
+          <p id={`${p}-copy-hint`} className="small">התפריט עובר לשבוע החדש: השם, המחיר, מוצג או מוסתר, והטעימה הסודית. המלאי מתחיל מ־0, ומועדי איסוף ומארזים לא מועתקים.</p>
         </>
       )}
       <div className="actions">
@@ -191,7 +174,7 @@ export default function CollectionPanel({ collections, current, onSelect, onChan
         {current.ends_on < today && <>{' '}<span className="pill sold">הסתיימה</span></>}
       </h2>
       <p className="small">
-        {plainDate(current.starts_on)} עד {plainDate(current.ends_on)} · סגירת הזמנות: {closesText(current.closes_at)} · קינוחים: {current.items} · הזמנות פעילות: {current.active_orders}
+        {plainDate(current.starts_on)} עד {plainDate(current.ends_on)} · קינוחים: {current.items} · הזמנות פעילות: {current.active_orders}
       </p>
       {!current.is_published && (
         <p className="small">לקוחות לא רואות את הקולקציה עד שמפרסמים אותה. כדאי קודם להוסיף קינוחים, מלאי ומועדי איסוף.</p>
