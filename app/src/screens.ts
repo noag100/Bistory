@@ -17,7 +17,7 @@ export const customerScreens: Screen[] = [
 export const adminScreens: Screen[] = [
   { hash: '#/admin/catalog', label: 'ניהול קולקציה', built: true, kind: 'menu' },
   { hash: '#/admin/orders', label: 'ניהול הזמנות', built: true, kind: 'menu' },
-  { hash: '#/admin/work', label: 'יום העבודה', built: false, kind: 'menu' },
+  { hash: '#/admin/work', label: 'יום העבודה', built: true, kind: 'menu' },
   { hash: '#/admin/users', label: 'משתמשות', built: true, kind: 'menu' },
 ]
 
