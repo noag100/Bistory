@@ -563,3 +563,71 @@ input[type='email'] {
 .u-select { font: inherit; display: block; width: 100%; min-height: 44px; border: 1px solid #8a7262; border-radius: 8px; padding: 0 12px; background: #fff; color: var(--chocolate); }
 .u-title { font-size: 1.125rem; margin: 0; overflow-wrap: anywhere; }
 #invite-box input[type='text'] { flex: 1; min-width: 0; }
+
+/* הרכבת מארז (#/build): פרקים, כרטיסי קינוח, ומארז שמתמלא מול העיניים */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.build h1 { text-align: center; margin-bottom: 4px; }
+.build > .card { max-width: 560px; margin: 20px auto; text-align: center; }
+.bx-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
+.bx-main > .sub { text-align: center; }
+.bx-block { margin-top: 26px; padding-top: 18px; border-top: 1px solid #e9c7d3; } /* פס פטל דק בין הפרקים */
+.bx-block:first-of-type { border-top: 0; padding-top: 0; }
+.bx-block h2 { font-size: 1.375rem; flex-wrap: wrap; }
+.bx-ch { color: var(--berry); font-weight: 500; font-size: 1rem; }
+.bx-sizes { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.bx-size { background: var(--card); color: var(--chocolate); border: 1px solid var(--line); border-radius: 14px; padding: 12px 22px; min-width: 130px; }
+.bx-size strong { font-size: 1.375rem; margin-inline-end: 4px; }
+.bx-size.on { border: 2px solid var(--berry); background: #fbeef2; }
+.bx-list { margin-top: 10px; }
+.bx-item { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.bx-item.chosen { border-color: var(--berry); }
+.bx-item.out { background: #f6efe7; }
+.bx-item.out h3 { color: #6d5a52; }
+.bx-line { margin: 4px 0; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.bx-stock { min-height: 1.6em; }
+.bx-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; padding-top: 8px; }
+.bx-row .stepper { margin-inline-start: auto; }
+.bx-details { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.bx-details p { margin: 4px 0; }
+/* הטעימה הסודית: כרטיס שמנת עם חותם פטל ושלושה כוכבים */
+.bx-secret { background: #fff6ea; border: 1px solid #e3c9a8; padding-top: 30px; margin-top: 16px; }
+.bx-seal {
+  position: absolute; top: -18px; inset-inline-start: 22px; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--berry); color: var(--cream); display: grid; place-items: center; font-size: 0.6875rem; letter-spacing: -1px;
+  box-shadow: 0 0 0 4px #fff6ea;
+}
+.bx-ready { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.bx-rb { display: flex; flex-direction: column; gap: 4px; padding: 18px; }
+.bx-rb button, .bx-rb > .pill { margin-top: auto; align-self: flex-start; }
+.bx-rb.on { border: 2px solid var(--berry); }
+.bx-rb.out { background: #f6efe7; }
+/* המארז */
+.bx-aside { position: sticky; top: 16px; }
+.bx-panel { text-align: center; padding: 18px; }
+.bx-panel-title { justify-content: center; font-size: 1.25rem; margin-bottom: 12px; }
+.bx-art { display: grid; gap: 6px; padding: 10px; border: 2px solid var(--chocolate); border-radius: 14px; background: #fffaf3; margin: 0 auto; }
+.bx-art.s6 { grid-template-columns: repeat(3, 1fr); max-width: 240px; }
+.bx-art.s12 { grid-template-columns: repeat(4, 1fr); max-width: 260px; }
+.bx-cell {
+  aspect-ratio: 1; border: 1.5px dashed var(--berry); border-radius: 10px; display: grid; place-items: center;
+  font-size: 0.75rem; font-weight: 500; line-height: 1.1; overflow: hidden; padding: 2px; color: var(--chocolate);
+}
+.bx-cell.full { border-style: solid; background: #f3e0e7; }
+.bx-cell.secret { background: var(--berry); color: var(--cream); font-size: 1rem; }
+.bx-cell.land { animation: bx-land 0.32s ease-out; }
+@keyframes bx-land { from { transform: translateY(-14px) scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
+.bx-art.mini { display: none; }
+.bx-status { margin: 12px 0 2px; }
+.bx-next { width: 100%; margin-top: 10px; }
+.bx-panel .link-btn { margin-top: 6px; }
+@media (max-width: 860px) {
+  .bx-layout { grid-template-columns: 1fr; }
+  .build { padding-bottom: 120px; }
+  .bx-aside { position: fixed; inset-inline: 0; bottom: 0; top: auto; z-index: 20; }
+  .bx-panel { border-radius: 16px 16px 0 0; display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'art status' 'art next'; gap: 4px 12px; align-items: center; padding: 10px 14px; text-align: start; box-shadow: 0 -4px 16px rgba(62, 39, 35, 0.12); }
+  .bx-panel-title, .bx-art:not(.mini), .bx-panel .small, .bx-panel .link-btn { display: none; }
+  .bx-art.mini { display: grid; grid-area: art; gap: 3px; padding: 5px; border-width: 1.5px; border-radius: 8px; width: 92px; }
+  .bx-art.mini .bx-cell { border-radius: 4px; border-width: 1px; }
+  .bx-status { grid-area: status; margin: 0; font-size: 0.9375rem; }
+  .bx-next { grid-area: next; margin-top: 0; }
+}

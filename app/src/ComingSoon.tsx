@@ -8,7 +8,7 @@ const notes: Record<string, string> = {
   '#/card': 'נפתח מקישור שהלקוחה משתפת, בלי מחיר, טלפון או פרטי איסוף.',
 }
 
-function Steps({ hash }: { hash: string }) {
+export function Steps({ hash }: { hash: string }) {
   return (
     <nav aria-label="שלבי ההזמנה">
       <ol className="steps">
