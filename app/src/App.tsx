@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import HomeScreen from './HomeScreen'
 import BuildScreen from './BuildScreen'
 import CheckoutScreen from './CheckoutScreen'
+import OrderConfirmed from './OrderConfirmed'
 import CollectionScreen from './CollectionScreen'
 import ComingSoon from './ComingSoon'
 import OrdersScreen from './OrdersScreen'
@@ -25,6 +26,7 @@ export const routes = {
   login: '#/login',
   build: '#/build',
   checkout: '#/checkout',
+  confirmed: '#/order-confirmed',
 } as const
 
 const current = () => (window.location.hash && window.location.hash !== '#' ? window.location.hash : routes.home)
@@ -110,6 +112,7 @@ function Screens() {
 function screen(hash: string) {
   if (hash === routes.build) return <BuildScreen />
   if (hash === routes.checkout) return <CheckoutScreen />
+  if (hash === routes.confirmed) return <OrderConfirmed />
   if (hash === routes.catalog) return <CollectionScreen />
   if (hash === routes.orders) return <OrdersScreen />
   if (hash === routes.users) return <UsersScreen />
