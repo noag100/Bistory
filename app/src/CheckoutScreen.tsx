@@ -257,7 +257,14 @@ export default function CheckoutScreen() {
                   {fieldError('slot')}
                 </fieldset>
               </section>
-              <p className="small co-pay-main">התשלום במזומן, באיסוף. ההזמנה מאושרת מיד, ואחריה אפשר לשנות או לבטל רק בפנייה לקונדיטורית.</p>
+              {/* "לתשלום" גם בסוף הטופס, בכל רוחב: לא תלוי רק בפס הצף או בעמודה שבצד */}
+              <div className="co-end">
+                <p className="co-end-total"><strong>{readyBox ? readyBox.name : `מארז ${draft.size}`}</strong> · {money(price)}</p>
+                <p className="small">התשלום במזומן, באיסוף. ההזמנה מאושרת מיד, ואחריה אפשר לשנות או לבטל רק בפנייה לקונדיטורית.</p>
+                <button type="submit" className="co-end-btn" disabled={sending || slots.length === 0} aria-busy={sending}>
+                  {sending ? 'שולחת…' : 'לתשלום'}
+                </button>
+              </div>
             </div>
 
             <aside className="bx-aside" aria-label="סיכום ההזמנה">

@@ -14,11 +14,10 @@ export function Steps({ hash }: { hash: string }) {
         {orderSteps.map((h, i) => {
           const s = findScreen(h)!
           return (
-            <li key={h} className={h === hash ? 'current' : ''}>
-              <a href={h} aria-current={h === hash ? 'step' : undefined}>
-                <span className="step-num" aria-hidden="true">{i + 1}</span>
-                {s.label}
-              </a>
+            <li key={h} className={h === hash ? 'current' : i > orderSteps.indexOf(hash) ? 'later' : ''}>
+              {i < orderSteps.indexOf(hash)
+                ? <a href={h}><span className="step-num" aria-hidden="true">{i + 1}</span>{s.label}</a>
+                : <span className="step-pill" aria-current={h === hash ? 'step' : undefined}><span className="step-num" aria-hidden="true">{i + 1}</span>{s.label}</span>}
             </li>
           )
         })}
