@@ -68,7 +68,7 @@ function PackingCard({ o }: { o: Order }) {
   return (
     <div className="wd-pack">
       <p className="wd-pack-head">
-        <strong>כרטיס אריזה <bdi dir="ltr">#{o.id}</bdi></strong> · {o.pickup_name} · {dayTitle(o.pickup_at)} {time(o.pickup_at)}
+        <strong>כרטיס אריזה <bdi dir="ltr">#{o.id}</bdi></strong> · <bdi>{o.pickup_name}</bdi> · {dayTitle(o.pickup_at)} {time(o.pickup_at)}
       </p>
       <p className="small">מארז {o.size}{o.ready_box_name ? ` · מארז מוכן: ${o.ready_box_name}` : ''}</p>
       <ul className="wd-items">
@@ -190,7 +190,7 @@ export default function WorkDayScreen() {
                             <li key={o.id} className={`card wd-order${open === o.id ? ' open' : ''}`}>
                               <div className="wd-row">
                                 <span className="wd-time">{time(o.pickup_at)}</span>
-                                <span className="wd-who"><strong>{o.pickup_name}</strong> <bdi dir="ltr">#{o.id}</bdi> · {units} יחידות</span>
+                                <span className="wd-who"><strong><bdi>{o.pickup_name}</bdi></strong> <bdi dir="ltr">#{o.id}</bdi> · {units} יחידות</span>
                                 <span className="wd-pills">
                                   <span className={`pill st-${o.status}`}>{statusLabel[o.status]}</span>
                                   {o.payment_status === 'paid' ? <span className="pill paid">שולם</span> : <span className="pill sold">לא שולם</span>}
