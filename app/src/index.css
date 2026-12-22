@@ -689,3 +689,33 @@ input[type='text'][aria-invalid='true'], input[type='tel'][aria-invalid='true'] 
   .co-tpl { flex-direction: row; min-height: 56px; padding-inline-start: 40px; justify-content: flex-start; }
   .co-tpl input { inset-block-start: auto; }
 }
+
+/* אישור הזמנה (#/order-confirmed): חותמת "הסיפור שלך נשמר", פרטי ההזמנה, תשלום במזומן וקישור לברכה */
+.ok-wrap { max-width: 620px; margin: 0 auto; text-align: center; }
+.ok-stamp {
+  width: 132px; height: 132px; margin: 18px auto 6px; border-radius: 50%; border: 3px double var(--berry); color: var(--berry);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transform: rotate(-8deg);
+  background: radial-gradient(circle, #fbeef2 0 58%, transparent 59%);
+  animation: ok-press 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.ok-stars { letter-spacing: 3px; font-size: 0.875rem; }
+.ok-stamp-text { font-weight: 700; font-size: 1.375rem; }
+@keyframes ok-press { from { transform: rotate(-8deg) scale(1.6); opacity: 0; } to { transform: rotate(-8deg) scale(1); opacity: 1; } }
+.ok-num { font-weight: 700; font-size: 1.125rem; margin: 0; }
+.ok-wrap .card { text-align: start; margin-top: 16px; }
+.ok-wrap .card h2 { font-size: 1.25rem; margin: 0 0 6px; }
+.ok-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 0; }
+.ok-facts dt { font-size: 0.875rem; opacity: 0.8; }
+.ok-facts dd { margin: 0; font-weight: 700; font-size: 1.125rem; }
+.ok-pay p { margin: 4px 0; }
+.ok-link-row { display: flex; gap: 8px; margin-top: 8px; }
+.ok-link-row input { flex: 1; min-width: 0; text-align: left; font-size: 0.875rem; }
+.ok-link-row button { flex: none; }
+.ok-note { margin-top: 18px; }
+.ok-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+.btn.secondary-btn { background: transparent; color: var(--chocolate); border: 1px solid var(--chocolate); }
+.btn.secondary-btn:hover { background: #f6ece2; }
+@media (max-width: 520px) {
+  .ok-facts { grid-template-columns: 1fr; }
+  .ok-link-row { flex-direction: column; }
+}

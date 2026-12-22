@@ -146,7 +146,7 @@ export default function HomeScreen() {
 
             <section aria-labelledby="pickup-title" className="block">
               <h2 id="pickup-title">מועדי איסוף</h2>
-              <p className="sub">איסוף עצמי · הזמנה לפחות 48 שעות מראש · התשלום מחוץ לאתר, לפי ההנחיות שמקבלים בסיום ההזמנה</p>
+              <p className="sub">איסוף עצמי · הזמנה לפחות 48 שעות מראש · התשלום במזומן, באיסוף</p>
               {!open || pickups.length === 0 ? (
                 <p>מועדי האיסוף הקרובים יפורסמו בקרוב.</p>
               ) : (

@@ -268,7 +268,7 @@ export default function CheckoutScreen() {
                   {fieldError('slot')}
                 </fieldset>
               </section>
-              <p className="small co-pay-main">התשלום מחוץ לאתר. ההזמנה מאושרת מיד, ואחריה אפשר לשנות או לבטל רק בפנייה לקונדיטורית.</p>
+              <p className="small co-pay-main">התשלום במזומן, באיסוף. ההזמנה מאושרת מיד, ואחריה אפשר לשנות או לבטל רק בפנייה לקונדיטורית.</p>
             </div>
 
             <aside className="bx-aside" aria-label="סיכום ההזמנה">
@@ -285,7 +285,7 @@ export default function CheckoutScreen() {
                   <strong>{readyBox ? readyBox.name : `מארז ${draft.size}`}</strong>
                   <span aria-hidden="true"> · </span>{money(price)}
                 </p>
-                <p className="small co-pay">התשלום מחוץ לאתר. אחרי השליחה יופיעו הנחיות התשלום. ההזמנה מאושרת מיד, ואחריה אפשר לשנות או לבטל רק בפנייה לקונדיטורית.</p>
+                <p className="small co-pay">התשלום במזומן, באיסוף. ההזמנה מאושרת מיד, ואחריה אפשר לשנות או לבטל רק בפנייה לקונדיטורית.</p>
                 <button type="submit" className="bx-next" disabled={sending || slots.length === 0} aria-busy={sending}>
                   {sending ? 'שולחת…' : 'לתשלום'}
                 </button>
