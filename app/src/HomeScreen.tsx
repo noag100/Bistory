@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase } from './supabase'
 import { CustomerHeader, Footer } from './CustomerHeader'
 import { friendlyError } from './errors'
+import { startBox } from './boxDraft'
 
 type Collection = { id: number; name: string; starts_on: string; ends_on: string; closes_at: string }
 type Item = { id: number; collection_id: number; name: string; description: string | null; ingredients: string | null; image_path: string | null; price: number; available_quantity: number }
@@ -76,13 +77,13 @@ export default function HomeScreen() {
             <div className="art" aria-hidden="true"><span>6</span></div>
             <h2>6 ביסים של שמחה</h2>
             <p>מארז אישי בהרכב שלך. המחיר לפי הבחירה.</p>
-            <a className="btn" href="#/build">לבחירת קינוחים</a>
+            <a className="btn" href="#/build" onClick={() => startBox(6)}>לבחירת קינוחים</a>
           </article>
           <article className="card size-card">
             <div className="art" aria-hidden="true"><span>12</span></div>
             <h2>12 רגעים מתוקים</h2>
             <p>אפשר לשלב סוגים או לבחור מאותו קינוח.</p>
-            <a className="btn" href="#/build">להרכבת מארז 12</a>
+            <a className="btn" href="#/build" onClick={() => startBox(12)}>להרכבת מארז 12</a>
           </article>
         </div>
 
