@@ -6,10 +6,10 @@ import { friendlyError } from './errors'
 import { emptyDraft, loadDraft, saveDraft, type BoxDraft } from './boxDraft'
 
 type Collection = { id: number; name: string; starts_on: string; ends_on: string; closes_at: string }
-type Item = { id: number; collection_id: number; name: string; description: string | null; ingredients: string | null; price: number; available_quantity: number; is_secret: boolean }
-type Box = { id: number; collection_id: number; name: string; description: string | null; size: number; box_price: number; items: { collection_item_id: number; quantity: number; name: string }[] | null }
+export type Item = { id: number; collection_id: number; name: string; description: string | null; ingredients: string | null; price: number; available_quantity: number; is_secret: boolean }
+export type Box = { id: number; collection_id: number; name: string; description: string | null; size: number; box_price: number; items: { collection_item_id: number; quantity: number; name: string }[] | null }
 
-const money = (n: number) => `${Number(n).toLocaleString('he-IL')} ₪`
+export const money = (n: number) => `${Number(n).toLocaleString('he-IL')} ₪`
 const FILL_MS = 130
 
 // תנועה רק כשמותר: לא כש"עצירת אנימציות" ברכיב הנגישות פועלת, ולא כשהמחשב מבקש פחות תנועה
@@ -20,7 +20,7 @@ const motionOff = () =>
 const short = (it: Item | undefined) => (!it ? '' : it.is_secret ? '★' : it.name.split(' ')[0])
 
 /** ציור המארז מלמעלה: תא לכל יחידה, והקינוחים נכנסים לפי סדר הבחירה */
-function BoxArt({ size, order, byId, mini = false }: { size: number; order: number[]; byId: Map<number, Item>; mini?: boolean }) {
+export function BoxArt({ size, order, byId, mini = false }: { size: number; order: number[]; byId: Map<number, Item>; mini?: boolean }) {
   return (
     <div className={`bx-art s${size}${mini ? ' mini' : ''}`} aria-hidden="true">
       {Array.from({ length: size }, (_, i) => {

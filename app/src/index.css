@@ -631,3 +631,61 @@ input[type='email'] {
   .bx-status { grid-area: status; margin: 0; font-size: 0.9375rem; }
   .bx-next { grid-area: next; margin-top: 0; }
 }
+
+/* ברכה וסיום הזמנה (#/checkout): כרטיס ברכה בשלוש תבניות, פרטי איסוף, מועד וסיכום */
+input[type='tel'] {
+  font: inherit; display: block; width: 100%; min-height: 44px; padding: 10px; text-align: right;
+  border: 1px solid #8a7262; border-radius: 8px; background: white; color: var(--chocolate);
+}
+input[type='tel']:focus-visible { outline: 3px solid var(--berry); outline-offset: 2px; }
+input[type='text'][aria-invalid='true'], input[type='tel'][aria-invalid='true'] { border: 2px solid var(--berry); }
+.co-set { border: 0; padding: 0; margin: 18px 0 0; min-width: 0; }
+.co-set legend { font-weight: 700; font-size: 1.125rem; padding: 0; }
+.co-card { margin-top: 6px; }
+.co-tpls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+.co-tpl {
+  position: relative; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 92px; padding: 10px 6px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; text-align: center; font-weight: 500;
+}
+.co-tpl input { position: absolute; inset-block-start: 8px; inset-inline-start: 8px; }
+.co-tpl:focus-within { outline: 3px solid var(--berry); outline-offset: 2px; }
+.co-tpl.on { border: 2px solid var(--berry); box-shadow: 0 0 0 3px #a83f6022; }
+.co-tpl-mark { color: var(--berry); letter-spacing: 2px; font-size: 1.125rem; }
+/* שלוש התבניות: רקעים עדינים בצבעי המותג. הטקסט תמיד בחום שוקולד על רקע בהיר */
+.gc-flowers { background: radial-gradient(circle at 12% 18%, #f6dbe4 0 14px, transparent 15px), radial-gradient(circle at 88% 82%, #f6dbe4 0 18px, transparent 19px), #fffaf6; }
+.gc-celebration { background: radial-gradient(#ecc9d5 1.5px, transparent 2px) 0 0 / 16px 16px, #fffaf3; }
+.gc-sweet_moment { background: linear-gradient(160deg, #fff8ee 0%, #f4e3d3 100%); }
+.gc-none { background: #fffaf3; }
+.gc-preview {
+  margin: 14px auto 0; max-width: 420px; min-height: 220px; padding: 26px 22px 16px; border-radius: 18px;
+  border: 1px solid #e3c9a8; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: 6px;
+  box-shadow: 0 6px 18px rgba(62, 39, 35, 0.08);
+}
+.gc-preview p { margin: 0; overflow-wrap: anywhere; }
+.gc-mark { color: var(--berry); letter-spacing: 4px; }
+.gc-to { font-weight: 700; font-size: 1.125rem; }
+.gc-msg { white-space: pre-line; font-size: 1.0625rem; line-height: 1.6; }
+.gc-from { font-weight: 500; }
+.gc-foot { margin-top: 10px !important; font-size: 0.75rem; letter-spacing: 1px; color: #6d5a52; }
+.co-slots { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.co-slot { border: 1px solid var(--line); border-radius: 12px; padding: 6px 12px; background: var(--card); margin: 0; }
+.co-slot.on { border: 2px solid var(--berry); background: #fbeef2; }
+.co-slot:focus-within { outline: 3px solid var(--berry); outline-offset: 2px; }
+.co-lines { list-style: none; padding: 0; margin: 12px 0 0; text-align: start; font-size: 0.9375rem; }
+.co-lines li { padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.co-pay { text-align: start; }
+.co-pay-main { display: none; }
+.co-back { display: inline-block; margin-top: 6px; }
+.co-send-error { margin-top: 10px; padding: 10px 12px; border-right: 4px solid var(--berry); background: #fbeef2; border-radius: 4px; text-align: start; }
+.co-send-error p { margin: 0 0 4px; }
+.co-send-error a { color: var(--chocolate); font-weight: 500; }
+@media (max-width: 860px) {
+  .co-lines { display: none; }
+  .co-pay-main { display: block; margin-top: 18px; }
+  .co-send-error { grid-column: 1 / -1; margin-top: 4px; }
+}
+@media (max-width: 420px) {
+  .co-tpls { grid-template-columns: 1fr; }
+  .co-tpl { flex-direction: row; min-height: 56px; padding-inline-start: 40px; justify-content: flex-start; }
+  .co-tpl input { inset-block-start: auto; }
+}
