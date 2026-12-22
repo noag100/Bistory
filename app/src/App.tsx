@@ -8,6 +8,7 @@ import MyOrders from './MyOrders'
 import CollectionScreen from './CollectionScreen'
 import ComingSoon from './ComingSoon'
 import OrdersScreen from './OrdersScreen'
+import WorkDayScreen from './WorkDayScreen'
 import UsersScreen from './UsersScreen'
 import NoAccess from './NoAccess'
 import AccessibilityStatement from './AccessibilityStatement'
@@ -23,6 +24,7 @@ export const routes = {
   home: '#/',
   catalog: '#/admin/catalog',
   orders: '#/admin/orders',
+  work: '#/admin/work',
   users: '#/admin/users',
   accessibility: '#/accessibility',
   login: '#/login',
@@ -121,6 +123,7 @@ function screen(hash: string) {
   if (hash === routes.myOrders) return <MyOrders />
   if (hash === routes.catalog) return <CollectionScreen />
   if (hash === routes.orders) return <OrdersScreen />
+  if (hash === routes.work) return <WorkDayScreen />
   if (hash === routes.users) return <UsersScreen />
   if (hash === routes.accessibility) return <AccessibilityStatement />
   const s = findScreen(hash)

@@ -802,3 +802,38 @@ input[type='date'] {
   border: 1px solid #8a7262; border-radius: 8px; background: white; color: var(--chocolate); text-align: start;
 }
 input[type='date'][aria-invalid='true'] { border: 2px solid var(--berry); }
+
+/* יום העבודה */
+.wd-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.wd-print-btn { margin-inline-start: auto; }
+.wd-lead { font-size: 1.125rem; margin: 0 0 14px; }
+.wd-warn { border-color: var(--berry); }
+.wd-grid { display: grid; gap: 16px; }
+@media (min-width: 1000px) { .wd-grid { grid-template-columns: minmax(260px, 1fr) 2fr; align-items: start; } .wd-side { position: sticky; top: 12px; } }
+.wd-side { display: grid; gap: 12px; }
+.wd-sum h2, .wd-list h2 { margin: 0 0 10px; font-size: 1.25rem; }
+.wd-table { width: 100%; border-collapse: collapse; }
+.wd-table th, .wd-table td { text-align: start; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.wd-table td:last-child, .wd-table th:last-child { text-align: end; font-variant-numeric: tabular-nums; font-weight: 700; }
+.wd-table tfoot th, .wd-table tfoot td { border-bottom: 0; font-weight: 700; }
+.wd-day h3 { margin: 14px 0 8px; font-size: 1.0625rem; }
+.wd-orders { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wd-order { padding: 12px 14px; margin: 0; }
+.wd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.wd-time { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 3.2em; }
+.wd-who { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.wd-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.wd-pills .pill { margin: 0; }
+.wd-order .save-status:empty { display: none; }
+.wd-body { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.wd-pack-head { margin: 0 0 4px; }
+.wd-items { margin: 8px 0; padding-inline-start: 18px; }
+.wd-items li { margin: 2px 0; }
+.wd-print { display: none; }
+@media print {
+  .side, .side-backdrop, .admin-top, .foot, .wd-screen, .cookie-notice, .skip-link { display: none !important; }
+  .admin-shell, .admin-body, main { display: block !important; padding: 0 !important; margin: 0 !important; background: #fff !important; }
+  .wd-print { display: block; }
+  .wd-print .wd-pack { border: 1px solid #000; border-radius: 6px; padding: 10px 12px; margin: 0 0 10px; break-inside: avoid; color: #000; }
+}
+.wd-warn a { color: var(--chocolate); font-weight: 700; }
