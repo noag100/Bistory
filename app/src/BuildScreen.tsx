@@ -51,6 +51,17 @@ export default function BuildScreen() {
   const stopFill = () => { timers.current.forEach(t => window.clearTimeout(t)); timers.current = []; setFilling(false) }
   useEffect(() => stopFill, [])
 
+  // מעבר אוטומטי (החלטת המשתמשת, 22.12.2026): כשהמארז מתמלא בפעולה שלה, עוברים לבד לברכה ולאיסוף,
+  // אחרי רגע קצר שבו רואים את הקינוח האחרון נוחת. מארז שכבר היה מלא בכניסה למסך לא מעביר.
+  const goTimer = useRef<number | null>(null)
+  const goNext = () => {
+    if (goTimer.current) window.clearTimeout(goTimer.current)
+    setNote('המארז מלא! עוברות לברכה ולאיסוף.')
+    goTimer.current = window.setTimeout(() => { window.location.hash = '#/checkout' }, motionOff() ? 300 : 800)
+  }
+  const cancelGo = () => { if (goTimer.current) { window.clearTimeout(goTimer.current); goTimer.current = null } }
+  useEffect(() => cancelGo, [])
+
   const load = useCallback(async () => {
     if (!supabase) return
     setLoading(true)
@@ -100,15 +111,21 @@ export default function BuildScreen() {
     setDraft(d => ({ ...d, order, readyBoxId: null }))
     setNote(text)
   }
-  const add = (it: Item) => { if (canAdd(it)) change([...draft.order, it.id], `נוסף: ${it.name}.`) }
+  const add = (it: Item) => {
+    if (!canAdd(it)) return
+    change([...draft.order, it.id], `נוסף: ${it.name}.`)
+    if (draft.order.length + 1 === draft.size) goNext()
+  }
   const remove = (it: Item) => {
     const i = draft.order.lastIndexOf(it.id)
     if (i < 0 || filling) return
+    cancelGo()
     change(draft.order.filter((_, k) => k !== i), `הוסר: ${it.name}.`)
   }
 
   const pickSize = (size: 6 | 12) => {
     if (size === draft.size || filling) return
+    cancelGo()
     const extra = Math.max(0, total - size)
     setDraft(d => ({ ...d, size, order: d.order.slice(0, size), readyBoxId: null }))
     setNote(extra > 0 ? `עברת למארז של ${size}. הורדנו את ${extra} הקינוחים האחרונים.` : `מארז של ${size} יחידות.`)
@@ -123,18 +140,18 @@ export default function BuildScreen() {
     const seq = (b.items ?? []).flatMap(x => Array<number>(x.quantity).fill(x.collection_item_id))
     const size = b.size === 12 ? 12 : 6
     setNote(`נבחר המארז "${b.name}": ${b.size} יחידות, ${money(b.box_price)}.`)
-    if (motionOff()) { setDraft(d => ({ ...d, size, order: seq, readyBoxId: b.id })); return }
+    if (motionOff()) { setDraft(d => ({ ...d, size, order: seq, readyBoxId: b.id })); if (seq.length === size) goNext(); return }
     setDraft(d => ({ ...d, size, order: [], readyBoxId: b.id }))
     setFilling(true)
     seq.forEach((id, k) => {
       timers.current.push(window.setTimeout(() => {
         setDraft(d => ({ ...d, order: [...d.order, id] }))
-        if (k === seq.length - 1) setFilling(false)
+        if (k === seq.length - 1) { setFilling(false); if (seq.length === size) goNext() }
       }, FILL_MS * (k + 1)))
     })
   }
 
-  const clearBox = () => { stopFill(); setDraft(d => ({ ...d, order: [], readyBoxId: null })); setNote('המארז רוקן.') }
+  const clearBox = () => { stopFill(); cancelGo(); setDraft(d => ({ ...d, order: [], readyBoxId: null })); setNote('המארז רוקן.') }
 
   const status = left === 0 ? 'המארז מלא' : `נבחרו ${total} מתוך ${draft.size}`
   const ready = left === 0 && !filling
