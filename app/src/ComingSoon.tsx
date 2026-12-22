@@ -5,7 +5,6 @@ import { findScreen, orderSteps } from './screens'
 const notes: Record<string, string> = {
   '#/checkout': 'שלב בתוך ההזמנה: ברכה, פרטי קשר, מועד איסוף ושליחה. מגיעים אליו מהרכבת המארז.',
   '#/order-confirmed': 'שלב בתוך ההזמנה: מוצג אחרי השליחה, עם מספר ההזמנה והנחיות התשלום.',
-  '#/card': 'נפתח מקישור שהלקוחה משתפת, בלי מחיר, טלפון או פרטי איסוף.',
 }
 
 export function Steps({ hash }: { hash: string }) {
@@ -37,7 +36,6 @@ export default function ComingSoon({ hash }: { hash: string }) {
       <span className="pill">בקרוב</span>
       <h1>{s.label}</h1>
       <p>{notes[hash] ?? 'המסך הזה עוד בבנייה.'}</p>
-      {hash === '#/my-orders' && <p><a href="#/card">כרטיס ברכה לדוגמה</a> (בקרוב)</p>}
       <a className="btn" href={admin ? '#/admin/catalog' : '#/'}>{admin ? 'לניהול קולקציה' : 'חזרה לדף הבית'}</a>
     </main>
   )
