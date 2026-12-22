@@ -142,13 +142,18 @@ export default function CheckoutScreen() {
     let { row, error } = await send()
     // תשובה שלא הגיעה או נקטעה בדרך (הודעה לא בעברית, כלומר לא בדיקה של המסד): ייתכן שההזמנה כבר נשמרה.
     // שולחות שוב עם אותו מזהה, והמסד מחזיר את ההזמנה שנשמרה, בלי ליצור שנייה
+    // חיבור לחשבון שפג (האישור מגוגל תקף לשעה, ולפעמים החידוש ברקע לא קורה): מחדשות אותו לפני השליחה החוזרת
+    const expired = (e: typeof error) => !!e && (/^PGRST30[123]$/.test(e.code ?? '') || /jwt|token is expired/i.test(e.message ?? ''))
     for (let attempt = 0; attempt < 2 && (!row || error) && !/[\u0590-\u05FF]/.test(error?.message ?? ''); attempt++) {
-      await new Promise(r => window.setTimeout(r, 800 * (attempt + 1)))
+      if (expired(error)) await supabase!.auth.refreshSession()
+      else await new Promise(r => window.setTimeout(r, 800 * (attempt + 1)))
       ;({ row, error } = await send())
     }
     busy.current = false
     setSending(false)
     if (error || !row) {
+      // שגיאה לא מוכרת נרשמת במסוף, כדי שאפשר יהיה לראות מה קרה (בלי פרטים אישיים)
+      if (!/[\u0590-\u05FF]/.test(error?.message ?? '')) console.error('place_order נכשלה', error?.code ?? '', error?.message ?? 'בלי תשובה')
       setSendError(friendlyError(error?.message))
       setErrorTick(t => t + 1)
       return
