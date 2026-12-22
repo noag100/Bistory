@@ -719,3 +719,17 @@ input[type='text'][aria-invalid='true'], input[type='tel'][aria-invalid='true'] 
   .ok-facts { grid-template-columns: 1fr; }
   .ok-link-row { flex-direction: column; }
 }
+
+/* כרטיס ברכה (#/card/...): הכרטיס במרכז, נפתח בתנועה עדינה */
+.card-page { max-width: 640px; text-align: center; padding-top: 32px; }
+.card-title { font-size: 1.75rem; margin-bottom: 18px; overflow-wrap: anywhere; }
+.card-open { animation: card-open 0.6s ease-out both; }
+@keyframes card-open { from { transform: translateY(16px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.gc-preview.gc-big { max-width: 520px; min-height: 320px; padding: 40px 28px 22px; gap: 10px; }
+.gc-big .gc-mark { font-size: 1.25rem; }
+.gc-big .gc-to { font-size: 1.5rem; }
+.gc-big .gc-msg { font-size: 1.25rem; }
+.gc-big .gc-from { font-size: 1.125rem; }
+.card-from-note { margin-top: 18px; }
+.card-missing { max-width: 520px; margin: 20px auto; text-align: center; }
+.card-missing h1 { font-size: 1.625rem; }

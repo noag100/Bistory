@@ -6,6 +6,7 @@ import { friendlyError } from './errors'
 import { useSession, userName } from './useSession'
 import { BoxArt, money, type Box, type Item } from './BuildScreen'
 import { finishOrder, loadDraft, requestKey, type BoxDraft } from './boxDraft'
+import GreetingCard, { TEMPLATES, type Template } from './components/GreetingCard'
 
 // ברכה וסיום הזמנה (#/checkout): פרק ד׳ בסיפור. כרטיס ברכה לבחירה (אחת משלוש תבניות, בלי תמונה אישית),
 // פרטי איסוף ומועד, סיכום, ו"לתשלום". השליחה נעשית במסד בפעולה אחת (place_order), שבודקת שוב הכול:
@@ -13,13 +14,7 @@ import { finishOrder, loadDraft, requestKey, type BoxDraft } from './boxDraft'
 
 type Collection = { id: number; name: string; starts_on: string }
 type Slot = { id: number; collection_id: number; pickup_at: string }
-type Template = 'flowers' | 'celebration' | 'sweet_moment'
 
-const TEMPLATES: { id: Template; name: string; mark: string }[] = [
-  { id: 'flowers', name: 'פרחים', mark: '✿ ✿ ✿' },
-  { id: 'celebration', name: 'חגיגה', mark: '✦ ✧ ✦' },
-  { id: 'sweet_moment', name: 'רגע מתוק', mark: '★ ★ ★' },
-]
 const MAX_MESSAGE = 300
 const MAX_NAME = 40
 
@@ -147,7 +142,6 @@ export default function CheckoutScreen() {
   }
 
   const fieldError = (k: keyof Errors) => errors[k] && <p id={`co-${k}-err`} className="field-error">{errors[k]}</p>
-  const tpl = TEMPLATES.find(t => t.id === template)
 
   return (
     <>
@@ -215,13 +209,8 @@ export default function CheckoutScreen() {
                         onChange={e => setMessage(e.target.value)} />
                       <p id="co-message-count" className="small">{message.length} מתוך {MAX_MESSAGE} תווים</p>
 
-                      <div className={`gc-preview gc-${template ?? 'none'}`} aria-label="תצוגה מקדימה של הכרטיס" role="group">
-                        <span className="gc-mark" aria-hidden="true">{tpl?.mark ?? '★ ★ ★'}</span>
-                        {recipient.trim() && <p className="gc-to">ל{recipient.trim()}</p>}
-                        <p className="gc-msg">{message.trim() || (template ? 'הברכה שלך תופיע כאן' : 'בחרי תבנית')}</p>
-                        {sender.trim() && <p className="gc-from">באהבה, {sender.trim()}</p>}
-                        <p className="gc-foot" aria-hidden="true">BISTORY · כל ביס אגדה</p>
-                      </div>
+                      <GreetingCard template={template} recipient={recipient} sender={sender} message={message}
+                        placeholder={template ? 'הברכה שלך תופיע כאן' : 'בחרי תבנית'} label="תצוגה מקדימה של הכרטיס" />
                     </div>
                   )}
                 </fieldset>

@@ -3,6 +3,7 @@ import HomeScreen from './HomeScreen'
 import BuildScreen from './BuildScreen'
 import CheckoutScreen from './CheckoutScreen'
 import OrderConfirmed from './OrderConfirmed'
+import CardScreen from './CardScreen'
 import CollectionScreen from './CollectionScreen'
 import ComingSoon from './ComingSoon'
 import OrdersScreen from './OrdersScreen'
@@ -82,7 +83,7 @@ function Screens() {
   }, [session, hash])
 
   useEffect(() => {
-    const title = hash === routes.home ? 'כל ביס אגדה' : hash === routes.accessibility ? 'הצהרת נגישות' : findScreen(hash)?.label ?? 'כל ביס אגדה'
+    const title = hash === routes.home ? 'כל ביס אגדה' : hash.startsWith('#/card') ? 'כרטיס ברכה' : hash === routes.accessibility ? 'הצהרת נגישות' : findScreen(hash)?.label ?? 'כל ביס אגדה'
     document.title = `BISTORY — ${title}`
   }, [hash])
 
@@ -92,7 +93,7 @@ function Screens() {
     if (!session) return <LoginScreen hash={hash} />
   }
   // מי שהורדה לה הגישה (מסך "משתמשות"): "אין לך גישה" בכל מסך פנימי
-  if (session && role.role === 'blocked' && hash !== routes.accessibility) return <NoAccess />
+  if (session && role.role === 'blocked' && hash !== routes.accessibility && !hash.startsWith('#/card')) return <NoAccess />
   // מסכי הניהול: רק לקונדיטורית, לפי התפקיד מהמסד
   if (hash.startsWith('#/admin')) {
     if (role.loading) return <main id="main-content" tabIndex={-1} className="soon" aria-busy="true"><p>טוען…</p></main>
@@ -110,6 +111,8 @@ function Screens() {
 }
 
 function screen(hash: string) {
+  // כרטיס ברכה מקישור: פתוח בלי כניסה
+  if (hash === '#/card' || hash.startsWith('#/card/')) return <CardScreen hash={hash} />
   if (hash === routes.build) return <BuildScreen />
   if (hash === routes.checkout) return <CheckoutScreen />
   if (hash === routes.confirmed) return <OrderConfirmed />
