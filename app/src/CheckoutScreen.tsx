@@ -109,15 +109,19 @@ export default function CheckoutScreen() {
     el?.focus()
   }
 
+  // לחיצה כפולה לא שולחת פעמיים (בודקים מיד, עוד לפני שהמסך מתעדכן)
+  const busy = useRef(false)
+
   const submit = async (ev: FormEvent) => {
     ev.preventDefault()
-    if (!supabase || sending || !collection) return
+    if (!supabase || busy.current || !collection) return
     const e = validate()
     setErrors(e)
     setSendError(null)
     if (Object.keys(e).length) { focusFirst(e); return }
+    busy.current = true
     setSending(true)
-    const { data, error } = await supabase.rpc('place_order', {
+    const args = {
       p_request_key: requestKey(),
       p_collection_id: collection.id,
       p_size: draft.size,
@@ -129,9 +133,21 @@ export default function CheckoutScreen() {
       p_greeting: withCard && template
         ? { template, sender_name: sender.trim(), recipient_name: recipient.trim(), message: message.trim() }
         : null,
-    })
+    }
+    type Row = { order_id: number; total_price: number; pickup_at: string; greeting_token: string | null }
+    const send = async () => {
+      const { data, error } = await supabase!.rpc('place_order', args)
+      return { row: ((data ?? []) as Row[])[0], error }
+    }
+    let { row, error } = await send()
+    // תשובה שלא הגיעה או נקטעה בדרך (הודעה לא בעברית, כלומר לא בדיקה של המסד): ייתכן שההזמנה כבר נשמרה.
+    // שולחות שוב עם אותו מזהה, והמסד מחזיר את ההזמנה שנשמרה, בלי ליצור שנייה
+    for (let attempt = 0; attempt < 2 && (!row || error) && !/[\u0590-\u05FF]/.test(error?.message ?? ''); attempt++) {
+      await new Promise(r => window.setTimeout(r, 800 * (attempt + 1)))
+      ;({ row, error } = await send())
+    }
+    busy.current = false
     setSending(false)
-    const row = ((data ?? []) as { order_id: number; total_price: number; pickup_at: string; greeting_token: string | null }[])[0]
     if (error || !row) {
       setSendError(friendlyError(error?.message))
       setErrorTick(t => t + 1)
