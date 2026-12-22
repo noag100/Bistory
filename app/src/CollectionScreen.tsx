@@ -192,8 +192,11 @@ export default function CollectionScreen() {
           />
         )}
 
-        {current && !loading && !loadError && !adding && (
-          <button className="add-btn" onClick={() => { setAdding(true); setNotice(null) }}>+ הוספת קינוח</button>
+        {current && !loading && !loadError && (
+          <div className="sec-head">
+            <h2>הקינוחים בקולקציה</h2>
+            {!adding && <button className="add-btn" onClick={() => { setAdding(true); setNotice(null) }}>+ הוספת קינוח</button>}
+          </div>
         )}
         {adding && (
           <AddDessert
