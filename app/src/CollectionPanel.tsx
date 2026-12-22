@@ -99,7 +99,7 @@ function CollectionForm({ collections, editing, onDone, onCancel }: {
       {isNew && collections.length > 0 && (
         <>
           <label htmlFor={`${p}-copy`}>העתקת קינוחים</label>
-          <select id={`${p}-copy`} value={f.copyFrom} onChange={e => set({ copyFrom: e.target.value })} aria-describedby={`${p}-copy-hint`}>
+          <select className="u-select" id={`${p}-copy`} value={f.copyFrom} onChange={e => set({ copyFrom: e.target.value })} aria-describedby={`${p}-copy-hint`}>
             <option value="">בלי העתקה: קולקציה ריקה</option>
             {collections.map(c => (
               <option key={c.id} value={c.id}>מ"{c.name}" ({plainDate(c.starts_on)}), {c.items} קינוחים</option>
@@ -159,19 +159,31 @@ export default function CollectionPanel({ collections, current, onSelect, onChan
   return (
     <section className="card col-panel" aria-labelledby="col-title">
       {collections.length > 1 && (
-        <>
-          <label htmlFor="col-pick">קולקציה</label>
-          <select id="col-pick" value={current.id} onChange={e => onSelect(Number(e.target.value))}>
+        <nav className="col-pick" aria-label="בחירת קולקציה">
+          <ul>
             {collections.map(c => (
-              <option key={c.id} value={c.id}>{c.name} · {plainDate(c.starts_on)}–{plainDate(c.ends_on)}{c.is_published ? ' · מפורסמת' : ''}</option>
+              <li key={c.id}>
+                <button
+                  type="button"
+                  className={`col-choice${c.id === current.id ? ' current' : ''}`}
+                  aria-current={c.id === current.id ? 'true' : undefined}
+                  onClick={() => onSelect(c.id)}
+                >
+                  <span className="col-choice-name">{c.name}</span>
+                  <span className="col-choice-meta">
+                    <span>{plainDate(c.starts_on)} עד {plainDate(c.ends_on)}</span>
+                    {c.is_published ? <span className="pill">מפורסמת</span> : c.ends_on < today ? <span className="pill sold">הסתיימה</span> : null}
+                  </span>
+                </button>
+              </li>
             ))}
-          </select>
-        </>
+          </ul>
+        </nav>
       )}
-      <h2 id="col-title">
-        {current.name}{' '}
+      <h2 id="col-title" className="col-title">
+        <span className="col-title-name">{current.name}</span>
         <span className={`pill${current.is_published ? '' : ' sold'}`}>{current.is_published ? 'מפורסמת באתר' : 'לא מפורסמת'}</span>
-        {current.ends_on < today && <>{' '}<span className="pill sold">הסתיימה</span></>}
+        {current.ends_on < today && <span className="pill sold">הסתיימה</span>}
       </h2>
       <p className="small">
         {plainDate(current.starts_on)} עד {plainDate(current.ends_on)} · קינוחים: {current.items} · הזמנות פעילות: {current.active_orders}
