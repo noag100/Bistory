@@ -7,7 +7,7 @@ export type Screen = { hash: string; label: string; built: boolean; kind: 'menu'
 export const customerScreens: Screen[] = [
   { hash: '#/', label: 'דף הבית', built: true, kind: 'menu' },
   { hash: '#/build', label: 'הרכבת מארז', built: true, kind: 'menu' },
-  { hash: '#/checkout', label: 'ברכה וסיום הזמנה', built: false, kind: 'step' },
+  { hash: '#/checkout', label: 'ברכה וסיום הזמנה', built: true, kind: 'step' },
   { hash: '#/order-confirmed', label: 'אישור הזמנה', built: false, kind: 'step' },
   { hash: '#/my-orders', label: 'ההזמנות שלי', built: false, kind: 'menu' },
   { hash: '#/card', label: 'כרטיס ברכה', built: false, kind: 'link' },

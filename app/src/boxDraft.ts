@@ -9,6 +9,8 @@ export type BoxDraft = {
   order: number[]
   /** מארז מוכן שנבחר. כל שינוי בהרכב מבטל אותו, והמחיר עובר לחישוב לפי הקינוחים. */
   readyBoxId: number | null
+  /** מזהה השליחה (לחיצה על "לתשלום"), אחרי ניסיון ראשון */
+  requestKey?: string
 }
 
 export const emptyDraft = (size: 6 | 12 = 6): BoxDraft => ({ collectionId: null, size, order: [], readyBoxId: null })
@@ -29,4 +31,28 @@ export function saveDraft(d: BoxDraft) {
 export function startBox(size: 6 | 12) {
   const d = loadDraft()
   if (d.order.length === 0) saveDraft({ ...d, size, readyBoxId: null })
+}
+
+/** מזהה לשליחה אחת: נשמר עם המארז, כך שלחיצה כפולה או ניסיון חוזר לא יוצרים הזמנה שנייה */
+export function requestKey(): string {
+  const d = loadDraft()
+  if (d.requestKey) return d.requestKey
+  const key = crypto.randomUUID()
+  saveDraft({ ...d, requestKey: key })
+  return key
+}
+
+// ההזמנה שנשלחה: למסך "אישור הזמנה". הקישור לברכה חוזר מהמסד רק פעם אחת, בשליחה, ולכן נשמר כאן עד סגירת הלשונית.
+const LAST = 'bistory-last-order'
+export type LastOrder = { id: number; total: number; pickupAt: string; greetingToken: string | null }
+
+export function finishOrder(o: LastOrder) {
+  try {
+    sessionStorage.setItem(LAST, JSON.stringify(o))
+    sessionStorage.removeItem(KEY)
+  } catch { /* דפדפן שחוסם שמירה */ }
+}
+
+export function loadLastOrder(): LastOrder | null {
+  try { return JSON.parse(sessionStorage.getItem(LAST) ?? 'null') as LastOrder | null } catch { return null }
 }
