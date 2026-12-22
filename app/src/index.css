@@ -767,3 +767,5 @@ input[type='text'][aria-invalid='true'], input[type='tel'][aria-invalid='true'] 
 .co-end { margin-top: 26px; padding-top: 18px; border-top: 1px solid #e9c7d3; }
 .co-end-total { margin: 0; font-size: 1.125rem; }
 .co-end-btn { width: 100%; max-width: 360px; margin-top: 10px; min-height: 48px; font-size: 1.0625rem; }
+/* במסכים עם סיכום מארז (הרכבת מארז, ברכה וסיום): הודעת העוגיות בראש החלון, כדי לא לכסות את הכפתור בפס התחתון או בעמודה שבצד */
+body:has(.bx-aside) .cookie-notice { bottom: auto; top: 0; border-top: 0; border-bottom: 2px solid var(--chocolate); box-shadow: 0 4px 14px rgba(62, 39, 35, 0.12); }
