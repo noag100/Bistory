@@ -5,7 +5,7 @@ import AccessibilityMenu from '../components/AccessibilityMenu'
 export const BUSINESS = 'BISTORY'
 export const SYSTEM_NAME = 'BISTORY — כל ביס אגדה'
 export const EMAIL = 'noa94744@gmail.com'
-export const UPDATED = '21.12.2026'
+export const UPDATED = '22.12.2026'
 
 /** מייל כקישור, בכיוון שמאל לימין בתוך טקסט עברי */
 export function Email() {
