@@ -733,3 +733,32 @@ input[type='text'][aria-invalid='true'], input[type='tel'][aria-invalid='true'] 
 .card-from-note { margin-top: 18px; }
 .card-missing { max-width: 520px; margin: 20px auto; text-align: center; }
 .card-missing h1 { font-size: 1.625rem; }
+
+/* ההזמנות שלי (#/my-orders): כרטיס לכל הזמנה, ומצב כשרשרת נקודות */
+.my-orders { max-width: 760px; }
+.my-orders h1 { text-align: center; }
+.mo-sub { text-align: center; }
+.my-orders section h2 { font-size: 1.25rem; margin-top: 24px; }
+.mo-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 14px; }
+.mo-order { padding: 18px 20px; }
+.mo-order.off { background: #f6efe7; }
+.mo-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.mo-head h3 { margin: 0; font-size: 1.125rem; }
+.mo-when { margin: 2px 0 6px; font-weight: 500; }
+.mo-chain { list-style: none; padding: 0; margin: 10px 0 6px; display: grid; grid-template-columns: repeat(4, 1fr); }
+.mo-chain li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 0.8125rem; color: #6d5a52; }
+.mo-chain li::before { content: ''; position: absolute; top: 7px; inset-inline-start: 50%; width: 100%; height: 2px; background: var(--line); z-index: 0; }
+.mo-chain li:last-child::before { display: none; }
+.mo-chain li.done::before { background: var(--berry); }
+.mo-dot { position: relative; z-index: 1; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #b9a597; background: var(--card); }
+.mo-chain li.done .mo-dot { background: var(--berry); border-color: var(--berry); }
+.mo-chain li.now .mo-dot { background: var(--chocolate); border-color: var(--chocolate); box-shadow: 0 0 0 4px #a83f6033; }
+.mo-chain li.now .mo-step { color: var(--chocolate); font-weight: 700; }
+.mo-cancelled { margin: 8px 0; }
+.mo-pay { margin: 6px 0; }
+.mo-greet { margin: 10px 0 4px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.mo-greet-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.mo-details { margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.mo-empty { max-width: 520px; margin: 20px auto; text-align: center; }
+.mo-lines { list-style: none; padding: 0; margin: 6px 0; font-size: 0.9375rem; }
+.mo-lines li { padding: 3px 0; border-bottom: 1px dashed var(--line); }

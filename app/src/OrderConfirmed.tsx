@@ -5,8 +5,8 @@ import { money } from './BuildScreen'
 import { loadLastOrder } from './boxDraft'
 
 // אישור הזמנה (#/order-confirmed): רגע הסיום מהתכנון, "הסיפור שלך נשמר" עם חותמת, מספר ההזמנה, ומתחת הנחיות התשלום.
-// התשלום רק במזומן, באיסוף (החלטת המשתמשת, 22.12.2026). הפרטים באים מהשליחה (sessionStorage), ולא מהמסד:
-// הקישור לכרטיס הברכה חוזר מהמסד רק פעם אחת, בשליחה, ובמסד נשמר רק הגיבוב שלו.
+// התשלום רק במזומן, באיסוף (החלטת המשתמשת, 22.12.2026). הפרטים באים מהשליחה (sessionStorage).
+// הקישור לכרטיס הברכה קבוע, ואפשר להעתיק אותו שוב מ"ההזמנות שלי".
 
 const dayFmt = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'numeric' })
 const timeFmt = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' })
@@ -74,7 +74,7 @@ export default function OrderConfirmed() {
             {order.greetingToken && (
               <section className="card ok-card" aria-labelledby="ok-card-title">
                 <h2 id="ok-card-title">הקישור לכרטיס הברכה</h2>
-                <p className="small">שלחי אותו למי שתרצי. בכרטיס אין מחיר, טלפון או פרטי איסוף. כדאי להעתיק אותו עכשיו ולשמור.</p>
+                <p className="small">שלחי אותו למי שתרצי. בכרטיס אין מחיר, טלפון או פרטי איסוף. אפשר להעתיק אותו שוב בכל זמן מ"ההזמנות שלי".</p>
                 <label htmlFor="ok-link" className="sr-only">הקישור לכרטיס הברכה</label>
                 <div className="ok-link-row">
                   <input id="ok-link" ref={linkRef} type="text" dir="ltr" readOnly value={cardLink(order.greetingToken)} onFocus={e => e.target.select()} />

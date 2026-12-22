@@ -9,7 +9,7 @@ export const customerScreens: Screen[] = [
   { hash: '#/build', label: 'הרכבת מארז', built: true, kind: 'menu' },
   { hash: '#/checkout', label: 'ברכה וסיום הזמנה', built: true, kind: 'step' },
   { hash: '#/order-confirmed', label: 'אישור הזמנה', built: true, kind: 'step' },
-  { hash: '#/my-orders', label: 'ההזמנות שלי', built: false, kind: 'menu' },
+  { hash: '#/my-orders', label: 'ההזמנות שלי', built: true, kind: 'menu' },
   { hash: '#/card', label: 'כרטיס ברכה', built: true, kind: 'link' },
   { hash: '#/login', label: 'כניסה', built: true, kind: 'menu' },
 ]
