@@ -181,7 +181,7 @@ export default function BuildScreen() {
             : it.available_quantity <= 5 ? <span className="pill">נשארו {it.available_quantity}</span> : null}
         </p>
         <div className="bx-row">
-          {!it.is_secret && (it.description || it.ingredients) && (
+          {!it.is_secret && it.description && (
             <button type="button" className="link-btn" aria-expanded={open === it.id} aria-controls={detailsId}
               onClick={() => setOpen(open === it.id ? null : it.id)}>
               {open === it.id ? 'פחות פרטים' : 'פרטים'}
@@ -196,7 +196,6 @@ export default function BuildScreen() {
         {open === it.id && (
           <div id={detailsId} className="bx-details">
             {it.description && <p>{it.description}</p>}
-            {it.ingredients && <p className="small">רכיבים: {it.ingredients}</p>}
           </div>
         )}
       </li>
