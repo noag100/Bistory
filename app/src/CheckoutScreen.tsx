@@ -5,6 +5,8 @@ import { Steps } from './ComingSoon'
 import { friendlyErrorText } from './lib/error-logging/friendly-error'
 import { logEvent } from './lib/log-event'
 import { useSession, userName } from './useSession'
+import { cleanPhone, isValid, validateCheckout, LIMITS, type CheckoutField } from './lib/validation'
+import { focusFirstInvalid, useFieldErrors } from './lib/use-field-errors'
 import { BoxArt, money, type Box, type Item } from './BuildScreen'
 import { finishOrder, loadDraft, requestKey, type BoxDraft } from './boxDraft'
 import GreetingCard, { TEMPLATES, type Template } from './components/GreetingCard'
@@ -16,22 +18,9 @@ import GreetingCard, { TEMPLATES, type Template } from './components/GreetingCar
 type Collection = { id: number; name: string; starts_on: string }
 type Slot = { id: number; collection_id: number; pickup_at: string }
 
-const MAX_MESSAGE = 300
-const MAX_NAME = 40
-
 const dayFmt = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'numeric' })
 const timeFmt = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' })
 const slotText = (at: string) => `${dayFmt.format(new Date(at))} · ${timeFmt.format(new Date(at))}`
-
-/** טלפון ישראלי: ספרות בלבד, 9 או 10, מתחיל ב־0 (או ב־972+) */
-const cleanPhone = (p: string) => {
-  let v = p.replace(/[\s\-()]/g, '')
-  if (v.startsWith('+972')) v = '0' + v.slice(4)
-  return v
-}
-const phoneOk = (p: string) => /^0[2-9]\d{7,8}$/.test(cleanPhone(p))
-
-type Errors = Partial<Record<'name' | 'phone' | 'slot' | 'template', string>>
 
 export default function CheckoutScreen() {
   const { session } = useSession()
@@ -51,7 +40,8 @@ export default function CheckoutScreen() {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [slotId, setSlotId] = useState<number | null>(null)
-  const [errors, setErrors] = useState<Errors>({})
+  const errors = validateCheckout({ withCard, template, recipient, sender, message, name, phone, slotId })
+  const { show, leave, showAll } = useFieldErrors<CheckoutField>(errors)
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const errorBox = useRef<HTMLDivElement>(null)
@@ -93,33 +83,15 @@ export default function CheckoutScreen() {
   const boxOk = !!collection && draft.collectionId === collection.id && draft.order.length === draft.size
     && draft.order.every(id => byId.has(id))
 
-  const validate = (): Errors => {
-    const e: Errors = {}
-    if (name.trim().length < 2) e.name = 'כתבי שם לאיסוף.'
-    if (!phoneOk(phone)) e.phone = 'מספר הטלפון לא נראה תקין. למשל: 050-1234567'
-    if (!slotId) e.slot = 'בחרי מועד איסוף.'
-    if (withCard && !template) e.template = 'בחרי תבנית לכרטיס.'
-    return e
-  }
-
-  const focusFirst = (e: Errors) => {
-    const first = (['template', 'name', 'phone', 'slot'] as const).find(k => e[k])
-    const el = first === 'slot' ? document.querySelector<HTMLInputElement>('input[name="slot"]')
-      : first === 'template' ? document.querySelector<HTMLInputElement>('input[name="template"]')
-      : first ? document.getElementById(`co-${first}`) : null
-    el?.focus()
-  }
-
   // לחיצה כפולה לא שולחת פעמיים (בודקים מיד, עוד לפני שהמסך מתעדכן)
   const busy = useRef(false)
 
-  const submit = async (ev: FormEvent) => {
+  const submit = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault()
     if (!supabase || busy.current || !collection) return
-    const e = validate()
-    setErrors(e)
+    showAll()
     setSendError(null)
-    if (Object.keys(e).length) { focusFirst(e); return }
+    if (!isValid(errors)) { focusFirstInvalid(ev.currentTarget); return }
     busy.current = true
     setSending(true)
     const args = {
@@ -163,7 +135,13 @@ export default function CheckoutScreen() {
     window.location.hash = '#/order-confirmed'
   }
 
-  const fieldError = (k: keyof Errors) => errors[k] && <p id={`co-${k}-err`} className="field-error">{errors[k]}</p>
+  const fieldError = (k: CheckoutField) => show(k) && <p id={`co-${k}-err`} className="field-error">{show(k)}</p>
+  /** סימון השדה והקישור להודעה שלו, לקוראות מסך */
+  const aria = (k: CheckoutField, hint?: string) => ({
+    'aria-invalid': show(k) ? true : undefined,
+    'aria-describedby': [show(k) ? `co-${k}-err` : '', hint ?? ''].filter(Boolean).join(' ') || undefined,
+    onBlur: () => leave(k),
+  })
 
   return (
     <>
@@ -198,17 +176,17 @@ export default function CheckoutScreen() {
                   <legend>כרטיס ברכה</legend>
                   <p className="small">לא חובה. מקבלים קישור לכרטיס דיגיטלי שאפשר לשלוח למי שתרצי, בלי מחיר ובלי פרטי איסוף.</p>
                   <label className="check">
-                    <input type="checkbox" checked={withCard} onChange={e => { setWithCard(e.target.checked); setErrors(x => ({ ...x, template: undefined })) }} />
+                    <input type="checkbox" checked={withCard} onChange={e => setWithCard(e.target.checked)} />
                     להוסיף כרטיס ברכה
                   </label>
 
                   {withCard && (
                     <div className="co-card">
-                      <div role="radiogroup" aria-label="תבנית הכרטיס" aria-describedby={errors.template ? 'co-template-err' : undefined} className="co-tpls">
+                      <div role="radiogroup" aria-label="תבנית הכרטיס" aria-describedby={show('template') ? 'co-template-err' : undefined} className="co-tpls">
                         {TEMPLATES.map(t => (
                           <label key={t.id} className={`co-tpl gc-${t.id}${template === t.id ? ' on' : ''}`}>
-                            <input type="radio" name="template" value={t.id} checked={template === t.id}
-                              onChange={() => { setTemplate(t.id); setErrors(x => ({ ...x, template: undefined })) }} />
+                            <input type="radio" name="template" value={t.id} checked={template === t.id} data-invalid={show('template') ? true : undefined}
+                              onChange={() => setTemplate(t.id)} />
                             <span className="co-tpl-mark" aria-hidden="true">{t.mark}</span>
                             <span>{t.name}</span>
                           </label>
@@ -219,17 +197,20 @@ export default function CheckoutScreen() {
                       <div className="two">
                         <div>
                           <label htmlFor="co-recipient">אל <span className="small">(לא חובה)</span></label>
-                          <input id="co-recipient" type="text" value={recipient} maxLength={MAX_NAME} onChange={e => setRecipient(e.target.value)} autoComplete="off" />
+                          <input id="co-recipient" type="text" value={recipient} onChange={e => setRecipient(e.target.value)} autoComplete="off" {...aria('recipient')} />
+                          {fieldError('recipient')}
                         </div>
                         <div>
                           <label htmlFor="co-sender">מאת <span className="small">(לא חובה)</span></label>
-                          <input id="co-sender" type="text" value={sender} maxLength={MAX_NAME} onChange={e => setSender(e.target.value)} autoComplete="off" />
+                          <input id="co-sender" type="text" value={sender} onChange={e => setSender(e.target.value)} autoComplete="off" {...aria('sender')} />
+                          {fieldError('sender')}
                         </div>
                       </div>
                       <label htmlFor="co-message">הברכה <span className="small">(אפשר להשאיר ריק)</span></label>
-                      <textarea id="co-message" rows={4} value={message} maxLength={MAX_MESSAGE} aria-describedby="co-message-count"
+                      <textarea id="co-message" rows={4} value={message} {...aria('message', 'co-message-count')}
                         onChange={e => setMessage(e.target.value)} />
-                      <p id="co-message-count" className="small">{message.length} מתוך {MAX_MESSAGE} תווים</p>
+                      <p id="co-message-count" className="small">{message.trim().length} מתוך {LIMITS.text} תווים</p>
+                      {fieldError('message')}
 
                       <GreetingCard template={template} recipient={recipient} sender={sender} message={message}
                         placeholder={template ? 'הברכה שלך תופיע כאן' : 'בחרי תבנית'} label="תצוגה מקדימה של הכרטיס" />
@@ -243,22 +224,20 @@ export default function CheckoutScreen() {
                   <div className="two">
                     <div>
                       <label htmlFor="co-name">שם לאיסוף</label>
-                      <input id="co-name" type="text" value={name} maxLength={60} autoComplete="name"
-                        aria-invalid={!!errors.name} aria-describedby={errors.name ? 'co-name-err' : undefined}
-                        onChange={e => { setName(e.target.value); setErrors(x => ({ ...x, name: undefined })) }} />
+                      <input id="co-name" type="text" value={name} autoComplete="name" {...aria('name')}
+                        onChange={e => setName(e.target.value)} />
                       {fieldError('name')}
                     </div>
                     <div>
                       <label htmlFor="co-phone">טלפון</label>
-                      <input id="co-phone" type="tel" dir="ltr" inputMode="tel" value={phone} maxLength={16} autoComplete="tel"
-                        aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'co-phone-err' : undefined}
-                        onChange={e => { setPhone(e.target.value); setErrors(x => ({ ...x, phone: undefined })) }} />
+                      <input id="co-phone" type="tel" dir="ltr" inputMode="tel" value={phone} autoComplete="tel" {...aria('phone')}
+                        onChange={e => setPhone(e.target.value)} />
                       {fieldError('phone')}
                     </div>
                   </div>
                 </fieldset>
 
-                <fieldset className="co-set" aria-describedby={errors.slot ? 'co-slot-err' : 'co-slot-note'}>
+                <fieldset className="co-set" aria-describedby={show('slot') ? 'co-slot-err' : 'co-slot-note'}>
                   <legend>מועד איסוף</legend>
                   <p id="co-slot-note" className="small">אפשר להזמין עד 48 שעות לפני מועד האיסוף.</p>
                   {slots.length === 0
@@ -268,8 +247,8 @@ export default function CheckoutScreen() {
                         {slots.map(s => (
                           <li key={s.id}>
                             <label className={`check co-slot${slotId === s.id ? ' on' : ''}`}>
-                              <input type="radio" name="slot" value={s.id} checked={slotId === s.id}
-                                onChange={() => { setSlotId(s.id); setErrors(x => ({ ...x, slot: undefined })) }} />
+                              <input type="radio" name="slot" value={s.id} checked={slotId === s.id} data-invalid={show('slot') ? true : undefined}
+                                onChange={() => setSlotId(s.id)} />
                               {slotText(s.pickup_at)}
                             </label>
                           </li>

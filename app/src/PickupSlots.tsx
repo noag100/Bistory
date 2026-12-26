@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase, type Collection } from './supabase'
 import { friendlyErrorText } from './lib/error-logging/friendly-error'
 import { logEvent } from './lib/log-event'
+import { validatePickupSlot, FRIDAY_LAST } from './lib/validation'
 
 type Slot = { id: number; pickup_at: string; is_open: boolean; active_orders: number }
 type RowState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'error'; message: string }
@@ -11,7 +12,6 @@ const fmtDay = (iso: string) => new Date(iso).toLocaleDateString('he-IL', { time
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('he-IL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })
 const HOURS_48 = 48 * 60 * 60 * 1000
 const DAYS_AHEAD = 60
-const FRIDAY_LAST = '13:00' // שבת נכנסת ביום שישי: מועד אחרון ביום שישי
 const ALL_TIMES = Array.from({ length: 31 }, (_, i) => {
   const m = 7 * 60 + i * 30 // 07:00 עד 22:00, כל חצי שעה
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
@@ -100,6 +100,7 @@ export default function PickupSlots({ collection }: { collection: Collection }) 
   const [adding, setAdding] = useState(false)
   const [focusDay, setFocusDay] = useState('')
   const wantFocus = useRef(false)
+  const [tried, setTried] = useState(false)
   const [addMsg, setAddMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   const load = useCallback(async () => {
@@ -187,17 +188,9 @@ export default function PickupSlots({ collection }: { collection: Collection }) 
   const inView = (day: string) => day.slice(0, 7) === monthStart.slice(0, 7)
   const tabDay = focusDay && inView(focusDay) ? focusDay : cells.find(d => d && dayEnabled(d)) ?? ''
   const moveMonth = (n: number) => setView(v => { const d = new Date(Date.UTC(v.y, v.m + n, 1)); return { y: d.getUTCFullYear(), m: d.getUTCMonth() } })
-  const addError = !picked
-    ? null
-    : picked.getTime() <= Date.now()
-      ? 'השעה הזו כבר עברה היום. צריך לבחור שעה מאוחרת יותר.'
-      : weekday(newDay) === 6
-        ? 'בשבת אין מועדי איסוף.'
-        : weekday(newDay) === 5 && newTime > FRIDAY_LAST
-          ? `ביום שישי אפשר לקבוע מועד עד ${FRIDAY_LAST}.`
-          : slots.some(s => new Date(s.pickup_at).getTime() === picked.getTime())
-        ? 'המועד הזה כבר קיים ברשימה.'
-        : null
+  const slotErr = validatePickupSlot({ day: newDay, time: newTime, at: picked }, slots.map(s => new Date(s.pickup_at).getTime())).slot
+  // לפני שבחרה יום ושעה, ההודעה מופיעה רק אחרי לחיצה על "אישור"
+  const addError = picked || tried ? slotErr : undefined
   const fieldText = picked && !addError
     ? `${dayLabel(newDay)} · ${hebrewFull(newDay)} · ${newTime}`
     : newDay
@@ -206,7 +199,12 @@ export default function PickupSlots({ collection }: { collection: Collection }) 
   const lessThan48 = picked && !addError && picked.getTime() - Date.now() < HOURS_48
 
   const add = async () => {
-    if (!supabase || !picked || addError) return
+    setTried(true)
+    if (slotErr || !picked) {
+      window.setTimeout(() => (newDay ? document.getElementById('new-slot-time') : popRef.current?.querySelector<HTMLElement>('.cal-day[tabindex="0"]'))?.focus(), 0)
+      return
+    }
+    if (!supabase) return
     setAdding(true)
     setAddMsg(null)
     const { data, error } = await supabase.rpc('chef_add_pickup_slot', { p_collection_id: collection.id, p_pickup_at: picked.toISOString() })
@@ -219,6 +217,7 @@ export default function PickupSlots({ collection }: { collection: Collection }) 
       setAddMsg({ ok: true, text: `נוסף מועד: ${fmtDay(row.pickup_at)} ${fmtTime(row.pickup_at)}` })
       setNewDay('')
       setNewTime('')
+      setTried(false)
       setOpen(false)
     }
     setAdding(false)
@@ -368,6 +367,8 @@ export default function PickupSlots({ collection }: { collection: Collection }) 
                 id="new-slot-time"
                 value={newTime}
                 disabled={!newDay}
+                aria-invalid={addError ? true : undefined}
+                aria-describedby={addError ? 'new-slot-err' : undefined}
                 onChange={e => { setNewTime(e.target.value); setAddMsg(null) }}
               >
                 {!newDay && <option value="">בחרי יום</option>}
@@ -375,15 +376,16 @@ export default function PickupSlots({ collection }: { collection: Collection }) 
                   <option key={t} value={t} disabled={takenTimes.has(t)}>{t}{takenTimes.has(t) ? ' (קיים)' : ''}</option>
                 ))}
               </select>
-              <button type="button" onClick={() => void add()} disabled={!picked || !!addError || adding}>
+              <button type="button" onClick={() => void add()} disabled={adding}>
                 {adding ? 'מוסיפה…' : 'אישור'}
               </button>
             </div>
+            {addError && <p id="new-slot-err" className="field-error" role="alert">{addError}</p>}
             <button type="button" className="pop-close" onClick={() => { setOpen(false); fieldRef.current?.focus() }}>סגירה</button>
           </div>
         )}
       </div>
-      {addError && <p id="new-slot-err" className="field-error">{addError}</p>}
+      {!open && addError && <p id="new-slot-err" className="field-error">{addError}</p>}
       {lessThan48 && <p className="small">שימי לב: פחות מ־48 שעות מעכשיו, אז לקוחות כבר לא יוכלו לבחור במועד הזה.</p>}
       <p className="save-status" role="status">
         {addMsg && (addMsg.ok ? addMsg.text : <span className="field-error">{addMsg.text}</span>)}

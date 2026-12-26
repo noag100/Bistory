@@ -5,6 +5,8 @@ import { friendlyErrorText } from './lib/error-logging/friendly-error'
 import { logError } from './lib/error-logging/log-error'
 import { logEvent } from './lib/log-event'
 import { loadRole, useSession } from './useSession'
+import { cleanEmail, isValid, validateUser } from './lib/validation'
+import { focusFirstInvalid, useFieldErrors } from './lib/use-field-errors'
 
 // מסך "משתמשות" (הסקיל permissions): רק לקונדיטורית. מוסיפה לפי מייל עם סוג, מורידה גישה ומחזירה. בלי מחיקה.
 // מה שמגן על הרשימה הם הכללים במסד (allowed_users): לקוחה לא רואה ולא משנה אותה, גם בלי המסך.
@@ -14,7 +16,6 @@ type User = { id: number; email: string; full_name: string | null; role: Role; i
 const roleLabel: Record<Role, string> = { pastry_chef: 'קונדיטורית', customer: 'לקוחה' }
 const roles: Role[] = ['customer', 'pastry_chef']
 const COLS = 'id,email,full_name,role,is_active,created_at'
-const emailOk = (e: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)
 
 /** הקישור שהיא שולחת בעצמה: קונדיטורית נכנסת ישר לניהול, לקוחה לדף הבית */
 const inviteLink = (role: Role) => `${window.location.origin}/${role === 'pastry_chef' ? '#/admin/orders' : ''}`
@@ -57,20 +58,23 @@ export default function UsersScreen() {
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [role, setRole] = useState<Role>('customer')
-  const [tried, setTried] = useState(false)
   const [adding, setAdding] = useState(false)
   const [addError, setAddError] = useState('')
   const [invite, setInvite] = useState<User | null>(null)
   const [copied, setCopied] = useState(false)
 
-  const clean = email.trim().toLowerCase()
-  const emailErr = !clean ? 'צריך למלא מייל.' : !emailOk(clean) ? 'כתובת המייל לא תקינה.' : null
+  const clean = cleanEmail(email)
+  const errs = validateUser({ email, name }, users.map(u => u.email))
+  const { show, leave, showAll, reset } = useFieldErrors(errs)
   const existing = users.find(u => u.email === clean)
+  // מייל שכבר ברשימה: אומרים מיד, עם הצעה להחזיר גישה
+  const emailErr = existing ? errs.email : show('email')
 
   const add = async () => {
-    setTried(true)
+    showAll()
     setAddError('')
-    if (emailErr || existing || !supabase) return
+    if (!isValid(errs)) { focusFirstInvalid(document.getElementById('add-user')); return }
+    if (!supabase) return
     setAdding(true)
     const { data, error } = await supabase.from('allowed_users')
       .insert({ email: clean, full_name: name.trim() || null, role }).select(COLS).single()
@@ -79,7 +83,7 @@ export default function UsersScreen() {
     const u = data as User
     void logEvent('admin_action', { table: 'allowed_users', record_id: u.id, what: `נוספה משתמשת: ${who(u)}, ${roleLabel[u.role]}` })
     setUsers(list => [...list, u])
-    setEmail(''); setName(''); setRole('customer'); setTried(false)
+    setEmail(''); setName(''); setRole('customer'); reset()
     setInvite(u); setCopied(false)
     window.setTimeout(() => document.getElementById('invite-box')?.focus(), 0)
   }
@@ -136,19 +140,20 @@ export default function UsersScreen() {
           השינוי פועל מהפעם הבאה שהיא פונה למערכת. משתמשות לא נמחקות: מורידים גישה, ואפשר להחזיר.
         </p>
 
-        <section className="card add-card" aria-labelledby="add-user-title">
+        <section id="add-user" className="card add-card" aria-labelledby="add-user-title">
           <h2 id="add-user-title">הוספת משתמשת</h2>
           <label htmlFor="u-email">מייל<span aria-hidden="true"> *</span></label>
           <input
             id="u-email" type="email" dir="ltr" autoComplete="off" value={email} required
-            aria-invalid={tried && (emailErr || existing) ? true : undefined}
+            aria-invalid={emailErr ? true : undefined}
+            onBlur={() => leave('email')}
             aria-describedby="u-email-err"
             onChange={e => { setEmail(e.target.value); setAddError('') }}
           />
           <p id="u-email-err" className="field-error" aria-live="polite">
-            {tried && emailErr}
-            {!emailErr && existing && <>המייל הזה כבר ברשימה{existing.is_active ? '.' : ', והגישה שלה הורדה. '}</>}
-            {!emailErr && existing && !existing.is_active && (
+            {emailErr}
+            {existing && !existing.is_active && ' הגישה שלה הורדה. '}
+            {existing && !existing.is_active && (
               <button type="button" className="link-btn" disabled={busy === existing.id}
                 onClick={() => void change(existing, { is_active: true }, 'הגישה הוחזרה.')}>
                 להחזיר לה גישה
@@ -158,7 +163,9 @@ export default function UsersScreen() {
           <div className="two">
             <div>
               <label htmlFor="u-name">שם (לא חובה)</label>
-              <input id="u-name" type="text" value={name} onChange={e => setName(e.target.value)} />
+              <input id="u-name" type="text" value={name} onChange={e => setName(e.target.value)} onBlur={() => leave('name')}
+                aria-invalid={show('name') ? true : undefined} aria-describedby={show('name') ? 'u-name-err' : undefined} />
+              {show('name') && <p id="u-name-err" className="field-error">{show('name')}</p>}
             </div>
             <div>
               <label htmlFor="u-role">סוג</label>
