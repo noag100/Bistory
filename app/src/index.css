@@ -864,3 +864,12 @@ input[type='search']:focus-visible, .logs input[type='date']:focus-visible { out
 .pill.ev-orange { background: #fbe1cf; color: #823c12; }
 .pill.ev-purple { background: #ebe1f3; color: #55306f; }
 .pill.ev-gray { background: #ecdfd3; color: var(--chocolate); }
+
+/* תמונות של קינוחים ומארזים */
+.catalog-img { display: block; width: 100%; max-width: 420px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; margin-bottom: 12px; background: var(--soft); }
+.img-field { margin: 14px 0; position: relative; }
+.img-field .actions { margin-top: 8px; }
+.img-thumb { display: block; width: 160px; max-width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+.file-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin: 0; padding: 0 18px; border-radius: 10px; background: var(--chocolate); color: var(--cream); font-weight: 500; cursor: pointer; }
+.file-btn.off { opacity: 0.6; cursor: default; }
+.file-input:focus-visible + .file-btn { outline: 3px solid var(--berry); outline-offset: 2px; }

@@ -3,10 +3,11 @@ import { configError, supabase } from './supabase'
 import { CustomerHeader, Footer } from './CustomerHeader'
 import { friendlyErrorText } from './lib/error-logging/friendly-error'
 import { startBox } from './boxDraft'
+import CatalogImage from './components/CatalogImage'
 
 type Collection = { id: number; name: string; starts_on: string; ends_on: string; closes_at: string }
 type Item = { id: number; collection_id: number; name: string; description: string | null; ingredients: string | null; image_path: string | null; price: number; available_quantity: number }
-type Box = { id: number; collection_id: number; name: string; description: string | null; size: number; box_price: number; items: { collection_item_id: number; quantity: number; name: string }[] | null }
+type Box = { id: number; collection_id: number; name: string; description: string | null; image_path: string | null; size: number; box_price: number; items: { collection_item_id: number; quantity: number; name: string }[] | null }
 type Pickup = { id: number; collection_id: number; pickup_at: string }
 
 const TZ = 'Asia/Jerusalem'
@@ -108,6 +109,7 @@ export default function HomeScreen() {
                 <ul className="menu">
                   {items.map(it => (
                     <li key={it.id} className={`card menu-item${it.available_quantity === 0 ? ' out' : ''}`}>
+                      <CatalogImage path={it.image_path} name={it.name} />
                       <div className="menu-head">
                         <h3>{it.name}</h3>
                         <strong className="price">{money(it.price)} <span className="small">ליחידה</span></strong>
@@ -130,6 +132,7 @@ export default function HomeScreen() {
                     const short = (b.items ?? []).some(x => (stock.get(x.collection_item_id) ?? 0) < x.quantity)
                     return (
                       <li key={b.id} className={`card menu-item${short ? ' out' : ''}`}>
+                        <CatalogImage path={b.image_path} name={b.name} />
                         <div className="menu-head">
                           <h3>{b.name} <span className="pill">{b.size} יחידות</span></h3>
                           <strong className="price">{money(b.box_price)}</strong>

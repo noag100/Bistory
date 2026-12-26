@@ -8,6 +8,8 @@ import AdminLayout from './AdminHeader'
 import ReadyBoxes from './ReadyBoxes'
 import { AddDessert, EditDessert, type Details } from './DessertForms'
 import CollectionPanel from './CollectionPanel'
+import ImageField from './ImageField'
+import { FileError, listImages, type StoredImage } from './files'
 import { validateItemPrice, validateStock, LIMITS } from './lib/validation'
 
 type Draft = { price: string; listed: boolean }
@@ -32,6 +34,10 @@ export default function CollectionScreen() {
   const [stockKeys, setStockKeys] = useState<Record<number, string>>({})
   const [stockStates, setStockStates] = useState<Record<number, StockState>>({})
   const [details, setDetails] = useState<Record<number, Details>>({})
+  // התמונות לפי קינוח (dessert_id), כי אותו קינוח יכול להופיע בכמה קולקציות
+  const [dessertOf, setDessertOf] = useState<Record<number, number>>({})
+  const [images, setImages] = useState<Record<number, StoredImage[]>>({})
+  const [imagesError, setImagesError] = useState<string | null>(null)
   const [editing, setEditing] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
   const [open, setOpen] = useState<number | null>(null)
@@ -58,6 +64,21 @@ export default function CollectionScreen() {
     setColLoading(false)
     if (rows.length === 0) setLoading(false)
   }, [])
+
+  const loadImages = useCallback(async () => {
+    if (!supabase || selected === null) return
+    setImagesError(null)
+    const { data, error } = await supabase.from('collection_items').select('id, dessert_id').eq('collection_id', selected)
+    if (error) { setImagesError(friendlyErrorText(error, { source: 'collection_screen', action: 'load', what: 'את התמונות' })); return }
+    const map = Object.fromEntries((data ?? []).map(r => [Number(r.id), Number(r.dessert_id)])) as Record<number, number>
+    try {
+      setImages(await listImages('desserts', [...new Set(Object.values(map))]))
+      setDessertOf(map)
+    } catch (e) {
+      setImagesError(friendlyErrorText(e instanceof FileError ? e.detail : e, { source: 'desserts_files', action: 'load', what: 'את התמונות' }))
+    }
+  }, [selected])
+  useEffect(() => { void loadImages() }, [loadImages])
 
   const load = useCallback(async () => {
     if (!supabase || selected === null) return
@@ -202,6 +223,7 @@ export default function CollectionScreen() {
               setDrafts(x => ({ ...x, [row.id]: { price: String(row.weekly_price), listed: row.is_listed } }))
               setStockDrafts(x => ({ ...x, [row.id]: String(row.available_quantity) }))
               setAdding(false)
+              void loadImages()
               setNotice(`נוסף לקולקציה: ${row.display_name}`)
               setCollections(cs => cs.map(c => (c.id === current!.id ? { ...c, items: c.items + 1 } : c)))
             }}
@@ -275,6 +297,16 @@ export default function CollectionScreen() {
                     <button className="link-btn" onClick={() => setEditing(item.id)} aria-label={`עריכת פרטים: ${item.display_name}`}>עריכת פרטים</button>
                   </div>
                 )}
+
+                {item.is_secret
+                  ? <p className="small">לטעימה הסודית אין תמונה באתר, כדי שההפתעה תישמר.</p>
+                  : dessertOf[item.id]
+                    ? <ImageField parent="desserts" parentId={dessertOf[item.id]} name={item.display_name}
+                        images={images[dessertOf[item.id]] ?? []}
+                        onChange={list => setImages(x => ({ ...x, [dessertOf[item.id]]: list }))} />
+                    : imagesError
+                      ? <div role="alert"><p className="field-error">{imagesError}</p><button className="secondary" onClick={() => void loadImages()}>לנסות שוב</button></div>
+                      : <p className="small">טוענת את התמונה…</p>}
 
                 <label htmlFor={priceId}>מחיר שבועי ליחידה (₪)</label>
                 <input

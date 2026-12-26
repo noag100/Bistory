@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase, type CollectionItem } from './supabase'
 import { friendlyErrorText } from './lib/error-logging/friendly-error'
 import { logEvent } from './lib/log-event'
+import ImageField from './ImageField'
+import { FileError, listImages, type StoredImage } from './files'
 import { isValid, validateReadyBox, LIMITS, type BoxField, type FieldErrors } from './lib/validation'
 import { focusFirstInvalid, useFieldErrors } from './lib/use-field-errors'
 
@@ -35,6 +37,9 @@ export default function ReadyBoxes({ collectionId, items }: { collectionId: numb
   const [notice, setNotice] = useState<string | null>(null)
   const [toggling, setToggling] = useState<number | null>(null)
 
+  const [images, setImages] = useState<Record<number, StoredImage[]>>({})
+  const [imagesError, setImagesError] = useState<string | null>(null)
+
   const byId = new Map(items.map(i => [i.id, i]))
 
   const load = useCallback(async () => {
@@ -43,7 +48,14 @@ export default function ReadyBoxes({ collectionId, items }: { collectionId: numb
     setLoadError(null)
     const { data, error } = await supabase.rpc('chef_ready_boxes', { p_collection_id: collectionId })
     if (error) setLoadError(friendlyErrorText(error, { source: 'ready_boxes', action: 'load', what: 'את המארזים' }))
-    else setBoxes((data ?? []) as Box[])
+    else {
+      const rows = (data ?? []) as Box[]
+      setBoxes(rows)
+      setImagesError(null)
+      try { setImages(await listImages('ready_boxes', rows.map(b => b.id))) } catch (e) {
+        setImagesError(friendlyErrorText(e instanceof FileError ? e.detail : e, { source: 'ready_boxes_files', action: 'load', what: 'את התמונות' }))
+      }
+    }
     setLoading(false)
   }, [collectionId])
   useEffect(() => { if (supabase) void load(); else setLoading(false) }, [load])
@@ -196,6 +208,10 @@ export default function ReadyBoxes({ collectionId, items }: { collectionId: numb
                   {b.items.map(i => `${i.quantity} ${itemName(byId.get(i.collection_item_id))}`).join(' · ')}
                   {b.active_orders > 0 && ` · הזמנות: ${b.active_orders}`}
                 </p>
+                {!draft && (imagesError
+                  ? <div role="alert"><p className="field-error">{imagesError}</p><button className="secondary" onClick={() => void load()}>לנסות שוב</button></div>
+                  : <ImageField parent="ready_boxes" parentId={b.id} name={b.name} images={images[b.id] ?? []}
+                      onChange={list => setImages(x => ({ ...x, [b.id]: list }))} />)}
                 <div className="actions">
                   <button className="secondary" onClick={() => openDraft(b)} disabled={!!draft} aria-label={`עריכת המארז ${b.name}`}>עריכה</button>
                   <button className="secondary" onClick={() => void toggle(b)} disabled={toggling === b.id || !!draft} aria-label={toggling === b.id ? undefined : `${b.is_listed ? 'הסתרה מלקוחות' : 'הצגה ללקוחות'}: ${b.name}`}>

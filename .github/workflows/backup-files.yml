@@ -1,0 +1,89 @@
+name: Weekly Files Backup
+
+# Archives every uploaded file (Supabase Storage, and Cloudflare R2 when its secrets are
+# set) into ONE zip, ENCRYPTS it (AES-256, the same key as the daily backup) and uploads it
+# to a SEPARATE Google Drive folder, "גיבוי קבצים - <BACKUP_PREFIX>":
+#   <BACKUP_PREFIX>-files_<date>.zip.enc
+#
+# The daily backup (backup.yml) saves the tables only. If a bucket is emptied, only this
+# archive brings the files back.
+#
+# ⚠ WEEKLY, NOT DAILY, ON PURPOSE: each run re-downloads every Supabase file, and that
+# counts against the Supabase egress quota (5GB a month on the Free plan).
+#
+# ⚠ SETUP: the same secrets backup.yml already uses — nothing new for Supabase Storage.
+# For R2, add the READ-ONLY R2 token's secrets (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
+# R2_SECRET_ACCESS_KEY, R2_BUCKET, and R2_JURISDICTION / R2_PUBLIC_BUCKET /
+# R2_PUBLIC_JURISDICTION when used).
+# The run skips cleanly (no red failure email) until the base secrets exist.
+#
+# Retention: 60 days. The cleanup only touches <BACKUP_PREFIX>-files_* files in the files
+# folder, and the daily cleanup never sees that folder.
+
+on:
+  schedule:
+    - cron: "0 2 * * 0" # Sundays 02:00 UTC (~04:00/05:00 Israel), after the daily backup
+  workflow_dispatch: {} # allow manual runs from the Actions tab
+
+concurrency:
+  group: files-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    # Same as backup.yml: with more than one GitHub remote, uncomment and set the repo
+    # that holds the secrets.
+    # if: github.repository == 'OWNER/REPO'
+    timeout-minutes: 60
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+      GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+      BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+      # Optional — Cloudflare R2, with the READ-ONLY token.
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_JURISDICTION: ${{ secrets.R2_JURISDICTION }}
+      R2_PUBLIC_BUCKET: ${{ secrets.R2_PUBLIC_BUCKET }}
+      R2_PUBLIC_JURISDICTION: ${{ secrets.R2_PUBLIC_JURISDICTION }}
+      FILES_RETENTION_DAYS: "60"
+      STORAGE_MAX_MB: "500"
+      R2_BACKUP_MAX_MB: "1024"
+      BACKUP_PREFIX: "bistory" # <-- the same value as in backup.yml
+    steps:
+      # Skip cleanly instead of failing when the secrets are not set up yet.
+      - name: Check backup secrets are configured
+        id: guard
+        run: |
+          missing=""
+          for v in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY GOOGLE_CLIENT_ID \
+                   GOOGLE_CLIENT_SECRET GOOGLE_REFRESH_TOKEN GDRIVE_FOLDER_ID \
+                   BACKUP_ENCRYPTION_KEY; do
+            [ -z "${!v}" ] && missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Files backup skipped::Secrets not configured yet:$missing"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.guard.outputs.configured == 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.guard.outputs.configured == 'true'
+        with:
+          node-version: "24"
+
+      # No npm install: the script uses Node built-ins, zip and openssl only.
+      - name: Run files backup
+        if: steps.guard.outputs.configured == 'true'
+        working-directory: scripts/backup
+        run: node backup-files.mjs
