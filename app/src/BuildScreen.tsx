@@ -3,11 +3,12 @@ import { configError, supabase } from './supabase'
 import { CustomerHeader, Footer } from './CustomerHeader'
 import { Steps } from './ComingSoon'
 import { friendlyErrorText } from './lib/error-logging/friendly-error'
+import CatalogImage from './components/CatalogImage'
 import { emptyDraft, loadDraft, saveDraft, type BoxDraft } from './boxDraft'
 
 type Collection = { id: number; name: string; starts_on: string; ends_on: string; closes_at: string }
-export type Item = { id: number; collection_id: number; name: string; description: string | null; ingredients: string | null; price: number; available_quantity: number; is_secret: boolean }
-export type Box = { id: number; collection_id: number; name: string; description: string | null; size: number; box_price: number; items: { collection_item_id: number; quantity: number; name: string }[] | null }
+export type Item = { id: number; collection_id: number; name: string; description: string | null; ingredients: string | null; image_path: string | null; price: number; available_quantity: number; is_secret: boolean }
+export type Box = { id: number; collection_id: number; name: string; description: string | null; image_path: string | null; size: number; box_price: number; items: { collection_item_id: number; quantity: number; name: string }[] | null }
 
 export const money = (n: number) => `${Number(n).toLocaleString('he-IL')} ₪`
 const FILL_MS = 130
@@ -168,6 +169,7 @@ export default function BuildScreen() {
     return (
       <li key={it.id} className={`card bx-item${out ? ' out' : ''}${n ? ' chosen' : ''}${it.is_secret ? ' bx-secret' : ''}`}>
         {it.is_secret && <span className="bx-seal" aria-hidden="true">★★★</span>}
+        <CatalogImage path={it.image_path} name={it.name} />
         <div className="menu-head">
           <h3>{it.name}</h3>
           <strong className="price">{money(it.price)} <span className="small">ליחידה</span></strong>
@@ -237,6 +239,7 @@ export default function BuildScreen() {
                       const on = draft.readyBoxId === b.id
                       return (
                         <li key={b.id} className={`card bx-rb${on ? ' on' : ''}${ok ? '' : ' out'}`}>
+                          <CatalogImage path={b.image_path} name={b.name} />
                           <div className="menu-head">
                             <h3>{b.name} <span className="pill">{b.size} יחידות</span></h3>
                             <strong className="price">{money(b.box_price)}</strong>
