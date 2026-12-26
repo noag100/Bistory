@@ -50,6 +50,17 @@ export function validateCheckout(f: {
   return e
 }
 
+/** המארז מוכן לשליחה רק אם הוא מלא בדיוק, מהקולקציה הפעילה, וכל הקינוחים בו עוד בתפריט */
+export function validateBox(
+  box: { collectionId: number | null; size: 6 | 12; order: number[] },
+  menu: { collectionId: number | null; itemIds: number[] },
+): FieldErrors<'box'> {
+  if (box.order.length === 0) return { box: 'עוד לא הרכבת מארז.' }
+  const ok = menu.collectionId !== null && box.collectionId === menu.collectionId
+    && box.order.length === box.size && box.order.every(id => menu.itemIds.includes(id))
+  return ok ? {} : { box: 'המארז עוד לא מוכן לשליחה. אולי משהו השתנה בתפריט.' }
+}
+
 // ---- קולקציה (חדשה ועריכה) ----
 
 /** today: התאריך היום בשעון ישראל. בעריכה של קולקציה קיימת מותר תאריך סיום שעבר. */

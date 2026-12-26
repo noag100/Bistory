@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValid, validateCheckout } from './validation'
+import { isValid, validateBox, validateCheckout } from './validation'
 
 // בדיקות לפעולה המרכזית: הזמנת מארז קינוחים (הטופס "ברכה וסיום").
 // בודקות את הכללים עצמם, בלי המסד ובלי כניסה. הרצה: npm test
@@ -49,5 +49,44 @@ describe('הזמנת מארז: קלט שגוי נעצר עם ההודעה הנכ
 
   it('ברכה של 301 תווים', () => {
     expect(validateCheckout({ ...order, ...card, message: 'א'.repeat(301) })).toEqual({ message: 'הברכה ארוכה מדי (עד 300 תווים).' })
+  })
+})
+
+const menu = { collectionId: 7, itemIds: [1, 2, 3] }
+/** מארז עם n קינוחים, מתוך התפריט */
+const box = (size: 6 | 12, n: number) => ({ collectionId: 7, size, order: Array.from({ length: n }, (_, i) => (i % 3) + 1) })
+const notReady = { box: 'המארז עוד לא מוכן לשליחה. אולי משהו השתנה בתפריט.' }
+
+describe('הזמנת מארז: המארז מלא', () => {
+  it.each([6, 12] as const)('מארז מלא של %i עובר', size => {
+    const errors = validateBox(box(size, size), menu)
+    expect(errors).toEqual({})
+    expect(isValid(errors)).toBe(true)
+  })
+
+  it('מארז מלא מקינוח אחד עובר', () => {
+    expect(validateBox({ ...box(6, 6), order: [2, 2, 2, 2, 2, 2] }, menu)).toEqual({})
+  })
+
+  it.each([6, 12] as const)('מארז ריק של %i נעצר', size => {
+    expect(validateBox(box(size, 0), menu)).toEqual({ box: 'עוד לא הרכבת מארז.' })
+  })
+
+  it.each([[6, 1], [6, 5], [6, 7], [12, 6], [12, 11], [12, 13]] as const)('מארז של %i עם %i קינוחים נעצר', (size, n) => {
+    const errors = validateBox(box(size, n), menu)
+    expect(errors).toEqual(notReady)
+    expect(isValid(errors)).toBe(false)
+  })
+
+  it('מארז מלא עם קינוח שירד מהתפריט נעצר', () => {
+    expect(validateBox({ ...box(6, 6), order: [1, 1, 1, 1, 1, 99] }, menu)).toEqual(notReady)
+  })
+
+  it('מארז מלא מקולקציה קודמת נעצר', () => {
+    expect(validateBox({ ...box(6, 6), collectionId: 6 }, menu)).toEqual(notReady)
+  })
+
+  it('מארז מלא כשאין קולקציה פעילה נעצר', () => {
+    expect(validateBox({ ...box(6, 6), collectionId: null }, { collectionId: null, itemIds: [1, 2, 3] })).toEqual(notReady)
   })
 })

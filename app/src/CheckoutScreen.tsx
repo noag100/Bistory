@@ -5,7 +5,7 @@ import { Steps } from './ComingSoon'
 import { friendlyErrorText } from './lib/error-logging/friendly-error'
 import { logEvent } from './lib/log-event'
 import { useSession, userName } from './useSession'
-import { cleanPhone, isValid, validateCheckout, LIMITS, type CheckoutField } from './lib/validation'
+import { cleanPhone, isValid, validateBox, validateCheckout, LIMITS, type CheckoutField } from './lib/validation'
 import { focusFirstInvalid, useFieldErrors } from './lib/use-field-errors'
 import { BoxArt, money, type Box, type Item } from './BuildScreen'
 import { finishOrder, loadDraft, requestKey, type BoxDraft } from './boxDraft'
@@ -79,9 +79,8 @@ export default function CheckoutScreen() {
   draft.order.forEach(id => counts.set(id, (counts.get(id) ?? 0) + 1))
   const readyBox = draft.readyBoxId ? boxes.find(b => b.id === draft.readyBoxId) ?? null : null
   const price = readyBox ? Number(readyBox.box_price) : draft.order.reduce((s, id) => s + Number(byId.get(id)?.price ?? 0), 0)
-  // המארז מוכן לשליחה רק אם הוא מלא, מהקולקציה הפעילה, וכל הקינוחים בו עוד בתפריט
-  const boxOk = !!collection && draft.collectionId === collection.id && draft.order.length === draft.size
-    && draft.order.every(id => byId.has(id))
+  const boxErrors = validateBox(draft, { collectionId: collection?.id ?? null, itemIds: items.map(i => i.id) })
+  const boxOk = isValid(boxErrors)
 
   // לחיצה כפולה לא שולחת פעמיים (בודקים מיד, עוד לפני שהמסך מתעדכן)
   const busy = useRef(false)
@@ -159,7 +158,7 @@ export default function CheckoutScreen() {
         )}
         {!loading && !loadError && !boxOk && (
           <div className="card">
-            <p>{draft.order.length === 0 ? 'עוד לא הרכבת מארז.' : 'המארז עוד לא מוכן לשליחה. אולי משהו השתנה בתפריט.'}</p>
+            <p>{boxErrors.box}</p>
             <a className="btn" href="#/build">להרכבת המארז</a>
           </div>
         )}
