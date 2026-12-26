@@ -97,7 +97,7 @@ function Screens() {
   }, [session, hash])
 
   useEffect(() => {
-    const title = hash === routes.home ? 'כל ביס אגדה' : hash.startsWith('#/card') ? 'כרטיס ברכה' : hash === routes.accessibility ? 'הצהרת נגישות' : findScreen(hash)?.label ?? 'כל ביס אגדה'
+    const title = hash === routes.home ? 'כל ביס אגדה' : hash.startsWith('#/card') ? 'כרטיס ברכה' : hash === routes.accessibility ? 'הצהרת נגישות' : hash === routes.errors ? 'יומן שגיאות' : findScreen(hash)?.label ?? 'כל ביס אגדה'
     document.title = `BISTORY — ${title}`
   }, [hash])
 
