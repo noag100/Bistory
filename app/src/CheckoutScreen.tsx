@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { configError, supabase } from './supabase'
 import { CustomerHeader, Footer } from './CustomerHeader'
 import { Steps } from './ComingSoon'
-import { friendlyError } from './errors'
+import { friendlyErrorText } from './lib/error-logging/friendly-error'
+import { logEvent } from './lib/log-event'
 import { useSession, userName } from './useSession'
 import { BoxArt, money, type Box, type Item } from './BuildScreen'
 import { finishOrder, loadDraft, requestKey, type BoxDraft } from './boxDraft'
@@ -67,7 +68,7 @@ export default function CheckoutScreen() {
       supabase.rpc('catalog_pickups'), supabase.rpc('my_profile'),
     ])
     const failed = [c, i, b, p].find(r => r.error)
-    if (failed?.error) { setLoadError(friendlyError(failed.error.message)); setLoading(false); return }
+    if (failed?.error) { setLoadError(friendlyErrorText(failed.error, { source: 'checkout_screen', action: 'load', what: 'את פרטי ההזמנה' })); setLoading(false); return }
     const col = ((c.data ?? []) as Collection[]).sort((a, z) => z.starts_on.localeCompare(a.starts_on))[0] ?? null
     setCollection(col)
     setItems(((i.data ?? []) as Item[]).filter(x => x.collection_id === col?.id))
@@ -152,12 +153,12 @@ export default function CheckoutScreen() {
     busy.current = false
     setSending(false)
     if (error || !row) {
-      // שגיאה לא מוכרת נרשמת במסוף, כדי שאפשר יהיה לראות מה קרה (בלי פרטים אישיים)
-      if (!/[\u0590-\u05FF]/.test(error?.message ?? '')) console.error('place_order נכשלה', error?.code ?? '', error?.message ?? 'בלי תשובה')
-      setSendError(friendlyError(error?.message))
+      // הודעה ברורה במסך, והפרטים הטכניים ביומן השגיאות (בלי פרטים אישיים)
+      setSendError(friendlyErrorText(error ?? 'place_order: לא חזרה הזמנה מהמסד', { source: 'checkout_screen', action: 'other', context: { op: 'place_order' } }))
       setErrorTick(t => t + 1)
       return
     }
+    void logEvent('record_created', { table: 'orders', record_id: row.order_id, what: `הזמנה חדשה ${row.order_id}: מארז ${draft.size} יחידות, ${Number(row.total_price)} ₪${withCard && template ? ', עם כרטיס ברכה' : ''}` })
     finishOrder({ id: row.order_id, total: Number(row.total_price), pickupAt: row.pickup_at, greetingToken: row.greeting_token })
     window.location.hash = '#/order-confirmed'
   }

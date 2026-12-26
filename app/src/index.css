@@ -837,3 +837,31 @@ input[type='date'][aria-invalid='true'] { border: 2px solid var(--berry); }
   .wd-print .wd-pack { border: 1px solid #000; border-radius: 6px; padding: 10px 12px; margin: 0 0 10px; break-inside: avoid; color: #000; }
 }
 .wd-warn a { color: var(--chocolate); font-weight: 700; }
+
+/* יומן פעולות ויומן שגיאות */
+input[type='search'], .logs input[type='date'] {
+  font: inherit; display: block; width: 100%; min-height: 44px; padding: 10px;
+  border: 1px solid #8a7262; border-radius: 8px; background: white; color: var(--chocolate);
+}
+input[type='search']:focus-visible, .logs input[type='date']:focus-visible { outline: 3px solid var(--berry); outline-offset: 2px; }
+.log-filters { margin: 14px 0; }
+.log-filters .tabs { margin-top: 12px; }
+.log-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.log-search { display: flex; gap: 8px; }
+.log-search input { flex: 1; min-width: 0; }
+.log-search button { flex: none; }
+.log-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; }
+.log-time { font-variant-numeric: tabular-nums; font-size: 0.9375rem; }
+.log-who { font-weight: 600; overflow-wrap: anywhere; }
+.logs .d-meta { overflow-wrap: anywhere; }
+.log-pre {
+  white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; margin: 0 0 12px;
+  background: #f8f1e9; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 0.8125rem; max-height: 360px; overflow-y: auto;
+}
+.log-pages { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 16px 0; flex-wrap: wrap; }
+.pill.ev-blue { background: #dfe8f3; color: #22466e; }
+.pill.ev-green { background: #e3eedf; color: #335a2c; }
+.pill.ev-yellow { background: #f7edc8; color: #5e4a0c; }
+.pill.ev-orange { background: #fbe1cf; color: #823c12; }
+.pill.ev-purple { background: #ebe1f3; color: #55306f; }
+.pill.ev-gray { background: #ecdfd3; color: var(--chocolate); }

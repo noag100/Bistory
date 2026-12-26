@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { friendlyErrorText } from './lib/error-logging/friendly-error'
 import { configError, supabase } from './supabase'
 import { BareHeader, Footer } from './CustomerHeader'
 import GreetingCard, { type Template } from './components/GreetingCard'
@@ -24,7 +25,7 @@ export default function CardScreen({ hash }: { hash: string }) {
     if (!supabase || !token) return
     setState('loading')
     const { data, error: e } = await supabase.rpc('read_greeting', { p_token: token })
-    if (e) { setError('אין חיבור כרגע. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.'); setState('error'); return }
+    if (e) { setError(friendlyErrorText(e, { source: 'card_screen', action: 'load', what: 'את הכרטיס' })); setState('error'); return }
     const row = ((data ?? []) as Card[])[0]
     if (!row) { setState('missing'); return }
     setCard(row)

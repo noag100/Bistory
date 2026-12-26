@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { configError, supabase } from './supabase'
 import { CustomerHeader, Footer } from './CustomerHeader'
 import { Steps } from './ComingSoon'
-import { friendlyError } from './errors'
+import { friendlyErrorText } from './lib/error-logging/friendly-error'
 import { emptyDraft, loadDraft, saveDraft, type BoxDraft } from './boxDraft'
 
 type Collection = { id: number; name: string; starts_on: string; ends_on: string; closes_at: string }
@@ -68,7 +68,7 @@ export default function BuildScreen() {
     setError(null)
     const [c, i, b] = await Promise.all([supabase.rpc('catalog_collections'), supabase.rpc('catalog_items'), supabase.rpc('catalog_boxes')])
     const failed = [c, i, b].find(r => r.error)
-    if (failed?.error) { setError(friendlyError(failed.error.message)); setLoading(false); return }
+    if (failed?.error) { setError(friendlyErrorText(failed.error, { source: 'build_screen', action: 'load', what: 'את התפריט' })); setLoading(false); return }
     // הקולקציה הפעילה: האחרונה שפורסמה, כמו בדף הבית
     const col = ((c.data ?? []) as Collection[]).sort((a, z) => z.starts_on.localeCompare(a.starts_on))[0] ?? null
     const its = ((i.data ?? []) as Item[]).filter(x => x.collection_id === col?.id)

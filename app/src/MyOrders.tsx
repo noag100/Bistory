@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase } from './supabase'
 import { CustomerHeader, Footer } from './CustomerHeader'
-import { friendlyError } from './errors'
+import { friendlyErrorText } from './lib/error-logging/friendly-error'
 import { money } from './BuildScreen'
 import { cardLink } from './OrderConfirmed'
 import { TEMPLATES, type Template } from './components/GreetingCard'
@@ -126,7 +126,7 @@ export default function MyOrders() {
     setLoading(true)
     setError(null)
     const { data, error: e } = await supabase.rpc('my_orders')
-    if (e) { setError(friendlyError(e.message)); setLoading(false); return }
+    if (e) { setError(friendlyErrorText(e, { source: 'my_orders', action: 'load', what: 'את ההזמנות שלך' })); setLoading(false); return }
     setOrders((data ?? []) as Order[])
     setLoading(false)
   }, [])
