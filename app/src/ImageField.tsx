@@ -44,7 +44,7 @@ export default function ImageField({ parent, parentId, name, images, onChange }:
         try { await deleteImage(parent, old) } catch (e) { next.push(old); friendlyErrorText(e instanceof FileError ? e.detail ?? e : e, { source: imageTable(parent), action: 'delete', context: { op: 'replace', id: parentId } }) }
       }
       onChange(next)
-      setDone('התמונה נשמרה.')
+      setDone('התמונה נשמרה, ואין צורך בפעולה נוספת.')
     } catch (e) { fail(e, 'upload') }
     setBusy(null)
   }
@@ -76,8 +76,8 @@ export default function ImageField({ parent, parentId, name, images, onChange }:
         <label htmlFor={id} className={`file-btn${busy ? ' off' : ''}`}>{busy === 'upload' ? 'מעלה…' : current ? 'החלפת תמונה' : 'העלאת תמונה'}</label>
         {current && <button type="button" className="secondary" onClick={() => void remove()} disabled={!!busy} aria-label={`מחיקת התמונה של ${name}`}>{busy === 'delete' ? 'מוחקת…' : 'מחיקת תמונה'}</button>}
       </div>
-      <p id={`${id}-hint`} className="small">JPG, PNG או WEBP, עד 15MB. התמונה מוצגת לכל מי שנכנסת לאתר.</p>
-      <p className="save-status" role="status">{done}</p>
+      <p id={`${id}-hint`} className="small">התמונה נשמרת לבד, מיד אחרי הבחירה. אין צורך ללחוץ על "שמירה". JPG, PNG או WEBP, עד 15MB. היא מוצגת לכל מי שנכנסת לאתר.</p>
+      <p className={done ? 'notice-ok' : 'save-status'} role="status">{done}</p>
       {error && <p id={`${id}-err`} className="field-error" role="alert">{error}</p>}
     </div>
   )
