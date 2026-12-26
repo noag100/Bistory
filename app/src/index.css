@@ -69,7 +69,7 @@ input[type='number'] {
   background: white;
   color: var(--chocolate);
 }
-input[aria-invalid='true'] { border-color: var(--berry); }
+input[aria-invalid='true'], textarea[aria-invalid='true'], select[aria-invalid='true'] { border: 2px solid var(--berry); }
 .check { display: flex; align-items: center; gap: 10px; font-weight: 400; min-height: 44px; cursor: pointer; }
 .check input { width: 24px; height: 24px; margin: 0; accent-color: var(--chocolate); flex: none; }
 
@@ -247,7 +247,6 @@ legend { font-weight: 500; padding: 0 6px; }
 .stepper button { width: 44px; padding: 0; font-size: 1.25rem; line-height: 1; }
 .stepper output { min-width: 2ch; text-align: center; font-weight: 700; }
 input.attention { border-color: var(--berry); box-shadow: 0 0 0 2px #a83f6033; }
-.errs { margin: 10px 0 0; padding-inline-start: 18px; }
 input[type='radio'] { width: 22px; height: 22px; accent-color: var(--chocolate); margin: 0; }
 
 /* רשימה קומפקטית של קינוחים */

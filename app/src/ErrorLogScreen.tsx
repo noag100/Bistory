@@ -3,6 +3,7 @@ import AdminLayout from './AdminHeader'
 import { configError, supabase } from './supabase'
 import { friendlyErrorText } from './lib/error-logging/friendly-error'
 import { logEvent } from './lib/log-event'
+import { validateDateRange } from './lib/validation'
 import { cleanSearch, logTime, periodRange, periods, type Period } from './lib/log-format'
 
 // יומן השגיאות (הסקיל logs-and-errors): מסך תחזוקה, לא בתפריט. נפתח רק בהקלדת #/admin/errors,
@@ -35,8 +36,11 @@ export default function ErrorLogScreen() {
   const [applied, setApplied] = useState({ source: '', text: '' })
   const [page, setPage] = useState(0)
 
+  const rangeError = period === 'custom' ? validateDateRange({ from, to }).to : undefined
+
   const load = useCallback(async () => {
-    if (!supabase) return
+    // טווח תאריכים הפוך: מציגים הודעה ליד השדה, ולא מחפשים
+    if (!supabase || rangeError) return
     setLoading(true)
     setLoadError(null)
     let q = supabase.from('error_log').select('*', { count: 'exact' })
@@ -52,7 +56,7 @@ export default function ErrorLogScreen() {
     if (error) setLoadError(friendlyErrorText(error, { source: 'error_log_screen', action: 'load', what: 'את יומן השגיאות' }))
     else { setRows((data ?? []) as Row[]); setTotal(count ?? 0) }
     setLoading(false)
-  }, [period, from, to, level, applied, page])
+  }, [period, from, to, level, applied, page, rangeError])
   useEffect(() => { if (supabase) void load(); else setLoading(false) }, [load])
 
   const reset = () => { setPeriod('30'); setFrom(''); setTo(''); setLevel(''); setSource(''); setText(''); setApplied({ source: '', text: '' }); setPage(0) }
@@ -110,7 +114,9 @@ export default function ErrorLogScreen() {
               </div>
               <div>
                 <label htmlFor="err-to">עד תאריך</label>
-                <input id="err-to" type="date" value={to} min={from || undefined} onChange={e => { setTo(e.target.value); setPage(0) }} />
+                <input id="err-to" type="date" value={to} min={from || undefined} onChange={e => { setTo(e.target.value); setPage(0) }}
+                  aria-invalid={rangeError ? true : undefined} aria-describedby={rangeError ? 'err-to-err' : undefined} />
+                {rangeError && <p id="err-to-err" className="field-error">{rangeError}</p>}
               </div>
             </div>
           )}

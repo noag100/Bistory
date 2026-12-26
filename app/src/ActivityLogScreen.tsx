@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import AdminLayout from './AdminHeader'
 import { configError, supabase } from './supabase'
 import { friendlyErrorText } from './lib/error-logging/friendly-error'
+import { validateDateRange } from './lib/validation'
 import { cleanSearch, logTime, periodRange, periods, type Period } from './lib/log-format'
 
 // יומן הפעולות (הסקיל logs-and-errors): מי עשתה מה ומתי. רק הקונדיטורית רואה אותו.
@@ -49,8 +50,11 @@ export default function ActivityLogScreen() {
     void supabase.from('allowed_users').select('email,full_name,role').then(({ data }) => setPeople((data ?? []) as Person[]))
   }, [])
 
+  const rangeError = period === 'custom' ? validateDateRange({ from, to }).to : undefined
+
   const load = useCallback(async () => {
-    if (!supabase) return
+    // טווח תאריכים הפוך: מציגים הודעה ליד השדה, ולא מחפשים
+    if (!supabase || rangeError) return
     setLoading(true)
     setLoadError(null)
     let q = supabase.from('system_logs').select('id,event_type,created_at,metadata', { count: 'exact' })
@@ -67,7 +71,7 @@ export default function ActivityLogScreen() {
     if (error) setLoadError(friendlyErrorText(error, { source: 'activity_log_screen', action: 'load', what: 'את יומן הפעולות' }))
     else { setRows((data ?? []) as Row[]); setTotal(count ?? 0) }
     setLoading(false)
-  }, [type, period, from, to, whoApplied, page, people])
+  }, [type, period, from, to, whoApplied, page, people, rangeError])
   useEffect(() => { if (supabase) void load(); else setLoading(false) }, [load])
 
   const reset = () => { setType(''); setPeriod('30'); setFrom(''); setTo(''); setWho(''); setWhoApplied(''); setPage(0) }
@@ -125,7 +129,9 @@ export default function ActivityLogScreen() {
               </div>
               <div>
                 <label htmlFor="log-to">עד תאריך</label>
-                <input id="log-to" type="date" value={to} min={from || undefined} onChange={e => { setTo(e.target.value); setPage(0) }} />
+                <input id="log-to" type="date" value={to} min={from || undefined} onChange={e => { setTo(e.target.value); setPage(0) }}
+                  aria-invalid={rangeError ? true : undefined} aria-describedby={rangeError ? 'log-to-err' : undefined} />
+                {rangeError && <p id="log-to-err" className="field-error">{rangeError}</p>}
               </div>
             </div>
           )}

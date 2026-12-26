@@ -3,6 +3,8 @@ import { supabase, type Collection } from './supabase'
 import { friendlyErrorText } from './lib/error-logging/friendly-error'
 import { logEvent } from './lib/log-event'
 import { israelDate } from './PickupSlots'
+import { isValid, validateCollection } from './lib/validation'
+import { focusFirstInvalid, useFieldErrors } from './lib/use-field-errors'
 
 const plainDate = (s: string) => {
   const [y, m, d] = s.split('-').map(Number)
@@ -25,46 +27,32 @@ const formOf = (c: Collection): Form => ({
   name: c.name, starts: c.starts_on, ends: c.ends_on, copyFrom: '',
 })
 
-function formErrors(f: Form, isNew: boolean): Record<string, string | null> {
-  const today = israelDate(new Date())
-  const n = f.name.trim().length
-  return {
-    name: n < 2 ? 'צריך שם לקולקציה (לפחות 2 תווים).' : n > 60 ? 'השם ארוך מדי (עד 60 תווים).' : null,
-    starts: !f.starts ? 'צריך תאריך התחלה.' : null,
-    ends: !f.ends ? 'צריך תאריך סיום.'
-      : f.starts && f.ends < f.starts ? 'תאריך הסיום לפני תאריך ההתחלה.'
-      : f.starts && f.ends > addDays(f.starts, 13) ? 'קולקציה יכולה להימשך עד שבועיים.'
-      : isNew && f.ends < today ? 'תאריך הסיום כבר עבר.' : null,
-  }
-}
-
 /** טופס קולקציה: חדשה (עם העתקת קינוחים) או עריכת פרטים */
 function CollectionForm({ collections, editing, onDone, onCancel }: {
   collections: Collection[]; editing: Collection | null; onDone: (id: number, text: string) => void; onCancel: () => void
 }) {
   const isNew = !editing
   const [f, setF] = useState<Form>(() => (editing ? formOf(editing) : emptyForm(collections[0])))
-  const [touched, setTouched] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const errs = formErrors(f, isNew)
-  const invalid = Object.values(errs).some(Boolean)
-  const show = (k: string) => (touched ? errs[k] : null)
+  const errs = validateCollection(f, { isNew, today: israelDate(new Date()) })
+  const { show, leave, showAll } = useFieldErrors(errs)
   const p = isNew ? 'col-new' : `col-${editing!.id}`
   const set = (patch: Partial<Form>) => setF(x => ({ ...x, ...patch }))
 
-  const field = (key: string, id: string, label: string, input: React.ReactNode) => (
+  type Key = keyof typeof errs
+  const field = (key: Key, id: string, label: string, input: React.ReactNode) => (
     <div>
       <label htmlFor={id}>{label} <span aria-hidden="true">*</span></label>
       {input}
       {show(key) && <p id={`${id}-err`} className="field-error">{show(key)}</p>}
     </div>
   )
-  const aria = (key: string, id: string) => ({ 'aria-invalid': show(key) ? true : undefined, 'aria-describedby': show(key) ? `${id}-err` : undefined })
+  const aria = (key: Key, id: string) => ({ onBlur: () => leave(key), 'aria-invalid': show(key) ? true : undefined, 'aria-describedby': show(key) ? `${id}-err` : undefined })
 
   const submit = async (form: HTMLFormElement) => {
-    setTouched(true)
-    if (invalid) { window.setTimeout(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), 0); return }
+    showAll()
+    if (!isValid(errs)) { focusFirstInvalid(form); return }
     if (!supabase) return
     setSaving(true)
     setError(null)

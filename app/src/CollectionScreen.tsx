@@ -8,6 +8,7 @@ import AdminLayout from './AdminHeader'
 import ReadyBoxes from './ReadyBoxes'
 import { AddDessert, EditDessert, type Details } from './DessertForms'
 import CollectionPanel from './CollectionPanel'
+import { validateItemPrice, validateStock, LIMITS } from './lib/validation'
 
 type Draft = { price: string; listed: boolean }
 type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'error'; message: string }
@@ -18,26 +19,7 @@ const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-$
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 const when = (iso: string) => new Date(iso).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Jerusalem' })
 
-function stockError(value: string): string | null {
-  if (value.trim() === '') return 'צריך למלא כמות.'
-  const n = Number(value)
-  if (!Number.isInteger(n)) return 'הכמות צריכה להיות מספר שלם.'
-  if (n < 0) return 'הכמות לא יכולה להיות שלילית.'
-  if (n > 999) return 'הכמות גבוהה מדי (עד 999).'
-  return null
-}
-
 const money = (n: number) => `${Number(n).toLocaleString('he-IL')} ₪`
-
-function priceError(value: string): string | null {
-  if (value.trim() === '') return 'צריך למלא מחיר.'
-  const n = Number(value)
-  if (!Number.isFinite(n)) return 'המחיר צריך להיות מספר.'
-  if (n < 0) return 'המחיר לא יכול להיות שלילי.'
-  if (n > 1000) return 'המחיר גבוה מדי (עד 1,000 ₪).'
-  if (Math.round(n * 100) !== n * 100) return 'עד שתי ספרות אחרי הנקודה.'
-  return null
-}
 
 export default function CollectionScreen() {
   const [collections, setCollections] = useState<Collection[]>([])
@@ -119,8 +101,8 @@ export default function CollectionScreen() {
 
   const save = async (item: CollectionItem) => {
     const draft = drafts[item.id]
-    const invalid = priceError(draft.price)
-    if (invalid || !supabase) return
+    if (validateItemPrice(draft.price).price) { document.getElementById(`price-${item.id}`)?.focus(); return }
+    if (!supabase) return
     setSaves(s => ({ ...s, [item.id]: { kind: 'saving' } }))
     const { data, error } = await supabase.rpc('chef_update_collection_item', {
       p_id: item.id,
@@ -157,7 +139,8 @@ export default function CollectionScreen() {
 
   const saveStock = async (item: CollectionItem) => {
     const value = stockDrafts[item.id]
-    if (stockError(value) || !supabase) return
+    if (validateStock(value).qty) { document.getElementById(`stock-${item.id}`)?.focus(); return }
+    if (!supabase) return
     const key = stockKeys[item.id] ?? newKey()
     setStockKeys(k => ({ ...k, [item.id]: key }))
     setStockStates(s => ({ ...s, [item.id]: { kind: 'saving' } }))
@@ -243,7 +226,7 @@ export default function CollectionScreen() {
           {items.map(item => {
             const draft = drafts[item.id]
             if (!draft) return null
-            const err = priceError(draft.price)
+            const err = validateItemPrice(draft.price).price
             const dirty = draft.price !== String(item.weekly_price) || draft.listed !== item.is_listed
             const state = saves[item.id] ?? { kind: 'idle' }
             const priceId = `price-${item.id}`
@@ -299,8 +282,8 @@ export default function CollectionScreen() {
                   type="number"
                   inputMode="decimal"
                   min={0}
-                  max={1000}
-                  step="0.5"
+                  max={LIMITS.dessertPrice}
+                  step="any"
                   value={draft.price}
                   aria-invalid={err ? true : undefined}
                   aria-describedby={err ? `${priceId}-err` : undefined}
@@ -315,7 +298,7 @@ export default function CollectionScreen() {
                 </label>
 
                 <div className="actions">
-                  <button onClick={() => void save(item)} disabled={!dirty || !!err || state.kind === 'saving'}>
+                  <button onClick={() => void save(item)} disabled={!dirty || state.kind === 'saving'}>
                     {state.kind === 'saving' ? 'שומרת…' : 'שמירה'}
                   </button>
                   {dirty && state.kind !== 'saving' && (
@@ -336,7 +319,7 @@ export default function CollectionScreen() {
                   </h3>
                   {(() => {
                     const sDraft = stockDrafts[item.id] ?? String(item.available_quantity)
-                    const sErr = stockError(sDraft)
+                    const sErr = validateStock(sDraft).qty
                     const sDirty = sDraft !== String(item.available_quantity)
                     const sState = stockStates[item.id] ?? { kind: 'idle' }
                     const stockId = `stock-${item.id}`
@@ -350,14 +333,14 @@ export default function CollectionScreen() {
                             type="number"
                             inputMode="numeric"
                             min={0}
-                            max={999}
+                            max={LIMITS.stock}
                             step={1}
                             value={sDraft}
                             aria-invalid={sErr ? true : undefined}
                             aria-describedby={sErr ? `${stockId}-err` : undefined}
                             onChange={e => updateStockDraft(item.id, e.target.value)}
                           />
-                          <button onClick={() => void saveStock(item)} disabled={!sDirty || !!sErr || sState.kind === 'saving'}>
+                          <button onClick={() => void saveStock(item)} disabled={!sDirty || sState.kind === 'saving'}>
                             {sState.kind === 'saving' ? 'מעדכנת…' : 'עדכון מלאי'}
                           </button>
                         </div>
