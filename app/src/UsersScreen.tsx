@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase } from './supabase'
 import AdminLayout from './AdminHeader'
-import { friendlyError } from './errors'
+import { friendlyErrorText } from './lib/error-logging/friendly-error'
+import { logError } from './lib/error-logging/log-error'
+import { logEvent } from './lib/log-event'
 import { loadRole, useSession } from './useSession'
 
 // מסך "משתמשות" (הסקיל permissions): רק לקונדיטורית. מוסיפה לפי מייל עם סוג, מורידה גישה ומחזירה. בלי מחיקה.
@@ -18,13 +20,20 @@ const emailOk = (e: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)
 const inviteLink = (role: Role) => `${window.location.origin}/${role === 'pastry_chef' ? '#/admin/orders' : ''}`
 
 /** הודעה בעברית לשגיאה מהמסד */
-function dbError(error: { code?: string; message?: string } | null | undefined) {
+function dbError(error: { code?: string; message?: string } | null | undefined, op: string) {
   if (!error) return 'לא נשמר. ייתכן שאין לך הרשאה לפעולה הזו.'
-  if (error.message?.includes('last_owner')) return 'צריך להישאר לפחות קונדיטורית פעילה אחת.'
-  if (error.code === '23505') return 'המייל הזה כבר ברשימה.'
-  if (error.code === '42501') return 'אין לך הרשאה לפעולה הזו.'
-  return `לא נשמר. ${friendlyError(error.message)}`
+  const known = error.message?.includes('last_owner') ? 'צריך להישאר לפחות קונדיטורית פעילה אחת.'
+    : error.code === '23505' ? 'המייל הזה כבר ברשימה.'
+    : error.code === '42501' ? 'אין לך הרשאה לפעולה הזו.'
+    : null
+  if (!known) return `לא נשמר. ${friendlyErrorText(error, { source: 'users_screen', action: 'other', context: { op } })}`
+  // הודעה ברורה שכבר יש: נשארת, והשגיאה עצמה נרשמת ביומן כאזהרה
+  void logError({ source: 'users_screen', level: 'warning', error, context: { op } })
+  return known
 }
+
+/** איך משתמשת נקראת ביומן הפעולות: השם, ואם אין, המספר שלה ברשימה (בלי המייל) */
+const who = (u: { id: number; full_name: string | null }) => u.full_name || `משתמשת #${u.id}`
 
 export default function UsersScreen() {
   const { session } = useSession()
@@ -38,7 +47,7 @@ export default function UsersScreen() {
     setLoading(true)
     setLoadError(null)
     const { data, error } = await supabase.from('allowed_users').select(COLS).order('id')
-    if (error) setLoadError(`לא הצלחנו לקרוא את רשימת המשתמשות. ${dbError(error)}`)
+    if (error) setLoadError(friendlyErrorText(error, { source: 'users_screen', action: 'load', what: 'את רשימת המשתמשות' }))
     else setUsers((data ?? []) as User[])
     setLoading(false)
   }, [])
@@ -66,8 +75,9 @@ export default function UsersScreen() {
     const { data, error } = await supabase.from('allowed_users')
       .insert({ email: clean, full_name: name.trim() || null, role }).select(COLS).single()
     setAdding(false)
-    if (error || !data) { setAddError(dbError(error)); return }
+    if (error || !data) { setAddError(dbError(error, 'add')); return }
     const u = data as User
+    void logEvent('admin_action', { table: 'allowed_users', record_id: u.id, what: `נוספה משתמשת: ${who(u)}, ${roleLabel[u.role]}` })
     setUsers(list => [...list, u])
     setEmail(''); setName(''); setRole('customer'); setTried(false)
     setInvite(u); setCopied(false)
@@ -99,7 +109,11 @@ export default function UsersScreen() {
     setBusy(null)
     const row = (data ?? [])[0] as User | undefined
     // שינוי שהכללים מסתירים לא מחזיר שגיאה, אלא אפס שורות
-    if (error || !row) { setMsg(m => ({ ...m, [u.id]: { ok: false, text: dbError(error) } })); return }
+    if (error || !row) { setMsg(m => ({ ...m, [u.id]: { ok: false, text: dbError(error, 'change') } })); return }
+    void logEvent('admin_action', {
+      table: 'allowed_users', record_id: row.id, fields: Object.keys(patch),
+      what: patch.is_active === false ? `הגישה הורדה: ${who(row)}` : patch.is_active ? `הגישה הוחזרה: ${who(row)}` : `הסוג עודכן: ${who(row)}, ${roleLabel[row.role]}`,
+    })
     setUsers(list => list.map(x => (x.id === row.id ? row : x)))
     setRoleDraft(d => { const n = { ...d }; delete n[row.id]; return n })
     setConfirmOff(null)

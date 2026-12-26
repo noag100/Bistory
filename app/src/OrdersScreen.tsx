@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase } from './supabase'
 import AdminLayout from './AdminHeader'
-import { friendlyError } from './errors'
+import { friendlyErrorText } from './lib/error-logging/friendly-error'
+import { logEvent } from './lib/log-event'
 
 type Status = 'approved' | 'preparing' | 'ready' | 'collected' | 'cancelled'
 type Order = {
@@ -66,7 +67,7 @@ export default function OrdersScreen() {
     setLoading(true)
     setLoadError(null)
     const { data, error } = await supabase.rpc('chef_orders')
-    if (error) setLoadError(`לא הצלחנו לקרוא את ההזמנות מהמסד. ${friendlyError(error.message)}`)
+    if (error) setLoadError(friendlyErrorText(error, { source: 'orders_screen', action: 'load', what: 'את ההזמנות' }))
     else setOrders((data ?? []) as Order[])
     setLoading(false)
   }, [])
@@ -80,9 +81,14 @@ export default function OrdersScreen() {
     const row = (Array.isArray(data) ? data[0] : data) as Order | undefined
     setBusy(null)
     if (error || !row) {
-      setMsg(m => ({ ...m, [o.id]: { ok: false, text: `לא נשמר. ${friendlyError(error?.message)}` } }))
+      setMsg(m => ({ ...m, [o.id]: { ok: false, text: `לא נשמר. ${error ? friendlyErrorText(error, { source: 'orders_screen', action: 'other', context: { op: fn, order: o.id } }) : 'נסי שוב בעוד רגע.'}` } }))
       return
     }
+    void logEvent('record_updated', {
+      table: 'orders', record_id: row.id,
+      fields: fn === 'chef_set_order_paid' ? ['payment_status'] : ['status'],
+      what: `הזמנה ${row.id}: ${okText(row)}`,
+    })
     setOrders(list => list.map(x => (x.id === row.id ? row : x)))
     setStatusDraft(d => { const n = { ...d }; delete n[row.id]; return n })
     setConfirmCancel(null)

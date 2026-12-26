@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase, type CollectionItem } from './supabase'
-import { friendlyError } from './errors'
+import { friendlyErrorText } from './lib/error-logging/friendly-error'
+import { logEvent } from './lib/log-event'
 
 type BoxItem = { collection_item_id: number; quantity: number }
 type Box = { id: number; name: string; description: string; size: number; box_price: number; is_listed: boolean; items: BoxItem[]; active_orders: number }
@@ -39,7 +40,7 @@ export default function ReadyBoxes({ collectionId, items }: { collectionId: numb
     setLoading(true)
     setLoadError(null)
     const { data, error } = await supabase.rpc('chef_ready_boxes', { p_collection_id: collectionId })
-    if (error) setLoadError(`לא הצלחנו לקרוא את המארזים. ${friendlyError(error.message)}`)
+    if (error) setLoadError(friendlyErrorText(error, { source: 'ready_boxes', action: 'load', what: 'את המארזים' }))
     else setBoxes((data ?? []) as Box[])
     setLoading(false)
   }, [collectionId])
@@ -73,7 +74,11 @@ export default function ReadyBoxes({ collectionId, items }: { collectionId: numb
     })
     const row = (Array.isArray(data) ? data[0] : data) as Box | undefined
     setSaving(false)
-    if (error || !row) { setSaveError(error ? friendlyError(error.message) : 'המארז לא נשמר.'); return }
+    if (error || !row) { setSaveError(error ? friendlyErrorText(error, { source: 'ready_boxes', action: 'other', context: { op: 'save' } }) : 'המארז לא נשמר.'); return }
+    void logEvent(draft.id ? 'record_updated' : 'record_created', {
+      table: 'ready_boxes', record_id: row.id, what: draft.id ? `מארז מוכן נשמר: ${row.name}` : `מארז מוכן חדש: ${row.name}`,
+      ...(draft.id ? { fields: ['name', 'description', 'size', 'box_price', 'is_listed', 'items'] } : {}),
+    })
     setBoxes(list => (list.some(b => b.id === row.id) ? list.map(b => (b.id === row.id ? row : b)) : [...list, row]))
     setNotice(draft.id ? `נשמר: ${row.name}` : `נוסף מארז: ${row.name}`)
     setDraft(null)
@@ -85,7 +90,8 @@ export default function ReadyBoxes({ collectionId, items }: { collectionId: numb
     const { data, error } = await supabase.rpc('chef_set_ready_box_listed', { p_id: b.id, p_is_listed: !b.is_listed })
     const row = (Array.isArray(data) ? data[0] : data) as Box | undefined
     setToggling(null)
-    if (error || !row) { setNotice(`לא נשמר. ${friendlyError(error?.message)}`); return }
+    if (error || !row) { setNotice(`לא נשמר. ${error ? friendlyErrorText(error, { source: 'ready_boxes', action: 'other', context: { op: 'toggle' } }) : 'נסי שוב בעוד רגע.'}`); return }
+    void logEvent('record_updated', { table: 'ready_boxes', record_id: row.id, fields: ['is_listed'], what: `מארז מוכן "${row.name}" ${row.is_listed ? 'מוצג באתר' : 'הוסתר מהאתר'}` })
     setBoxes(list => list.map(x => (x.id === row.id ? row : x)))
   }
 

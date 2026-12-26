@@ -2,6 +2,8 @@ import { useState } from 'react'
 import AdminLayout from './AdminHeader'
 import { CustomerHeader, Footer } from './CustomerHeader'
 import { supabase, configError } from './supabase'
+import { LOGIN_PENDING } from './useSession'
+import { logError } from './lib/error-logging/log-error'
 
 // מסך הכניסה: כניסה עם גוגל בלבד, לפי התכנון. מופיע ב־#/login, ובכל מסך שדורש כניסה כשאין סשן.
 // גוגל חוזרת תמיד לדף הבית (כתובת קבועה בקוד). את המסך שממנו נכנסו שומרים ב־sessionStorage,
@@ -35,11 +37,14 @@ export default function LoginScreen({ hash = '#/login' }: { hash?: string }) {
     setBusy(true)
     setError(null)
     if (hash !== '#/login') sessionStorage.setItem(RETURN_KEY, hash)
+    // סימן בלשונית: הכניסה נרשמת ביומן הפעולות פעם אחת, כשהמערכת חוזרת מגוגל ובודקת את התפקיד
+    try { sessionStorage.setItem(LOGIN_PENDING, '1') } catch { /* דפדפן שחוסם שמירה: הכניסה פשוט לא תירשם */ }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${window.location.origin}/`, queryParams: { prompt: 'select_account' } },
     })
     if (error) {
+      void logError({ source: 'login_screen', error })
       setBusy(false)
       setError('הכניסה לא הצליחה. נסי שוב בעוד רגע.')
     }

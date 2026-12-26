@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase, type Collection, type CollectionItem } from './supabase'
 import PickupSlots from './PickupSlots'
-import { friendlyError } from './errors'
+import { friendlyErrorText } from './lib/error-logging/friendly-error'
+import { logError } from './lib/error-logging/log-error'
+import { logEvent } from './lib/log-event'
 import AdminLayout from './AdminHeader'
 import ReadyBoxes from './ReadyBoxes'
 import { AddDessert, EditDessert, type Details } from './DessertForms'
@@ -63,7 +65,7 @@ export default function CollectionScreen() {
     setLoadError(null)
     const { data, error } = await supabase.rpc('chef_collections')
     if (error) {
-      setLoadError(`לא הצלחנו לקרוא את הקולקציות מהמסד. ${friendlyError(error.message)}`)
+      setLoadError(friendlyErrorText(error, { source: 'collection_screen', action: 'load', what: 'את הקולקציות' }))
       setColLoading(false)
       setLoading(false)
       return
@@ -90,7 +92,7 @@ export default function CollectionScreen() {
       setDetails(Object.fromEntries(((det.data ?? []) as ({ id: number } & Details)[]).map(d => [d.id, { description: d.description, ingredients: d.ingredients }])))
     }
     if (error) {
-      setLoadError(`לא הצלחנו לקרוא את הקינוחים מהמסד. ${friendlyError(error.message)}`)
+      setLoadError(friendlyErrorText(error, { source: 'collection_screen', action: 'load', what: 'את הקינוחים' }))
     } else {
       const rows = (data ?? []) as CollectionItem[]
       setItems(rows)
@@ -127,9 +129,13 @@ export default function CollectionScreen() {
     })
     const row = (Array.isArray(data) ? data[0] : data) as CollectionItem | undefined
     if (error || !row) {
-      setSaves(s => ({ ...s, [item.id]: { kind: 'error', message: error ? friendlyError(error.message) : 'השינוי לא נשמר.' } }))
+      setSaves(s => ({ ...s, [item.id]: { kind: 'error', message: error ? friendlyErrorText(error, { source: 'collection_screen', action: 'other', context: { op: 'update_item' } }) : 'השינוי לא נשמר.' } }))
       return
     }
+    void logEvent('record_updated', {
+      table: 'collection_items', record_id: row.id, fields: ['weekly_price', 'is_listed'],
+      what: `קינוח בקולקציה נשמר: ${row.display_name}, ${row.weekly_price} ₪, ${row.is_listed ? 'מוצג' : 'מוסתר'}`,
+    })
     setItems(list => list.map(i => (i.id === row.id ? row : i)))
     setDrafts(d => ({ ...d, [row.id]: { price: String(row.weekly_price), listed: row.is_listed } }))
     setSaves(s => ({ ...s, [row.id]: { kind: 'saved' } }))
@@ -139,6 +145,7 @@ export default function CollectionScreen() {
     if (!supabase) return
     setHistory(h => ({ ...h, [id]: 'loading' }))
     const { data, error } = await supabase.rpc('chef_stock_history', { p_id: id })
+    if (error) void logError({ source: 'collection_screen', error, context: { op: 'stock_history', id } })
     setHistory(h => ({ ...h, [id]: error ? 'error' : ((data ?? []) as Movement[]) }))
   }
 
@@ -162,9 +169,13 @@ export default function CollectionScreen() {
     const row = (Array.isArray(data) ? data[0] : data) as CollectionItem | undefined
     if (error || !row) {
       // אותו מספר פעולה נשאר, כך שניסיון חוזר לא יירשם פעמיים.
-      setStockStates(s => ({ ...s, [item.id]: { kind: 'error', message: error ? friendlyError(error.message) : 'המלאי לא עודכן.' } }))
+      setStockStates(s => ({ ...s, [item.id]: { kind: 'error', message: error ? friendlyErrorText(error, { source: 'collection_screen', action: 'other', context: { op: 'set_stock' } }) : 'המלאי לא עודכן.' } }))
       return
     }
+    void logEvent('record_updated', {
+      table: 'collection_items', record_id: row.id, fields: ['available_quantity'],
+      what: `המלאי עודכן: ${item.display_name}, מ־${item.available_quantity} ל־${row.available_quantity}`,
+    })
     const delta = row.available_quantity - item.available_quantity
     setItems(list => list.map(i => (i.id === row.id ? { ...i, available_quantity: row.available_quantity } : i)))
     setStockDrafts(d => ({ ...d, [row.id]: String(row.available_quantity) }))

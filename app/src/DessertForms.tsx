@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase, type CollectionItem } from './supabase'
-import { friendlyError } from './errors'
+import { friendlyErrorText } from './lib/error-logging/friendly-error'
+import { logEvent } from './lib/log-event'
 
 // בשליחה עם שגיאות: הפוקוס עובר לשדה השגוי הראשון
 const focusFirstInvalid = (form?: HTMLFormElement) =>
@@ -71,7 +72,8 @@ export function AddDessert({ collectionId, onAdded, onCancel }: { collectionId: 
     })
     const row = (Array.isArray(data) ? data[0] : data) as CollectionItem | undefined
     setSaving(false)
-    if (err || !row) { setError(err ? friendlyError(err.message) : 'הקינוח לא נוסף.'); return }
+    if (err || !row) { setError(err ? friendlyErrorText(err, { source: 'dessert_forms', action: 'other', context: { op: 'add' } }) : 'הקינוח לא נוסף.'); return }
+    void logEvent('record_created', { table: 'collection_items', record_id: row.id, what: `קינוח חדש בקולקציה: ${row.display_name}, ${row.available_quantity} יחידות` })
     onAdded(row, { description: description.trim(), ingredients: '' })
   }
 
@@ -113,7 +115,8 @@ export function EditDessert({ item, details, onSaved, onCancel }: { item: Collec
     const { data, error: err } = await supabase.rpc('chef_update_dessert', { p_id: item.id, p_name: name, p_description: description, p_ingredients: details.ingredients ?? '' })
     const row = (Array.isArray(data) ? data[0] : data) as CollectionItem | undefined
     setSaving(false)
-    if (err || !row) { setError(err ? friendlyError(err.message) : 'השינוי לא נשמר.'); return }
+    if (err || !row) { setError(err ? friendlyErrorText(err, { source: 'dessert_forms', action: 'other', context: { op: 'update' } }) : 'השינוי לא נשמר.'); return }
+    void logEvent('record_updated', { table: 'desserts', record_id: row.id, fields: ['name', 'description'], what: `פרטי קינוח נשמרו: ${row.dessert_name}` })
     onSaved(row, { description: description.trim(), ingredients: details.ingredients })
   }
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase, type Collection } from './supabase'
-import { friendlyError } from './errors'
+import { friendlyErrorText } from './lib/error-logging/friendly-error'
+import { logEvent } from './lib/log-event'
 
 type Slot = { id: number; pickup_at: string; is_open: boolean; active_orders: number }
 type RowState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'error'; message: string }
@@ -106,7 +107,7 @@ export default function PickupSlots({ collection }: { collection: Collection }) 
     setLoading(true)
     setLoadError(null)
     const { data, error } = await supabase.rpc('chef_pickup_slots', { p_collection_id: collection.id })
-    if (error) setLoadError(`לא הצלחנו לקרוא את מועדי האיסוף. ${friendlyError(error.message)}`)
+    if (error) setLoadError(friendlyErrorText(error, { source: 'pickup_slots', action: 'load', what: 'את מועדי האיסוף' }))
     else setSlots((data ?? []) as Slot[])
     setLoading(false)
   }, [collection.id])
@@ -211,8 +212,9 @@ export default function PickupSlots({ collection }: { collection: Collection }) 
     const { data, error } = await supabase.rpc('chef_add_pickup_slot', { p_collection_id: collection.id, p_pickup_at: picked.toISOString() })
     const row = (Array.isArray(data) ? data[0] : data) as Slot | undefined
     if (error || !row) {
-      setAddMsg({ ok: false, text: `המועד לא נוסף. ${friendlyError(error?.message)}` })
+      setAddMsg({ ok: false, text: `המועד לא נוסף. ${error ? friendlyErrorText(error, { source: 'pickup_slots', action: 'other', context: { op: 'add' } }) : 'נסי שוב בעוד רגע.'}` })
     } else {
+      void logEvent('record_created', { table: 'pickup_slots', record_id: row.id, what: `מועד איסוף חדש: ${fmtDay(row.pickup_at)} ${fmtTime(row.pickup_at)}, בקולקציה ${collection.name}` })
       setSlots(list => [...list, row].sort((a, b) => a.pickup_at.localeCompare(b.pickup_at)))
       setAddMsg({ ok: true, text: `נוסף מועד: ${fmtDay(row.pickup_at)} ${fmtTime(row.pickup_at)}` })
       setNewDay('')
@@ -228,9 +230,10 @@ export default function PickupSlots({ collection }: { collection: Collection }) 
     const { data, error } = await supabase.rpc('chef_set_pickup_open', { p_id: slot.id, p_is_open: !slot.is_open })
     const row = (Array.isArray(data) ? data[0] : data) as Slot | undefined
     if (error || !row) {
-      setRows(r => ({ ...r, [slot.id]: { kind: 'error', message: error ? friendlyError(error.message) : 'השינוי לא נשמר.' } }))
+      setRows(r => ({ ...r, [slot.id]: { kind: 'error', message: error ? friendlyErrorText(error, { source: 'pickup_slots', action: 'other', context: { op: 'toggle' } }) : 'השינוי לא נשמר.' } }))
       return
     }
+    void logEvent('record_updated', { table: 'pickup_slots', record_id: row.id, fields: ['is_open'], what: `מועד איסוף ${fmtDay(row.pickup_at)} ${fmtTime(row.pickup_at)} ${row.is_open ? 'נפתח' : 'נסגר'}` })
     setSlots(list => list.map(s => (s.id === row.id ? row : s)))
     setRows(r => ({ ...r, [slot.id]: { kind: 'idle' } }))
   }

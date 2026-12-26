@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase } from './supabase'
 import AdminLayout from './AdminHeader'
-import { friendlyError } from './errors'
+import { friendlyErrorText } from './lib/error-logging/friendly-error'
+import { logEvent } from './lib/log-event'
 import { israelDate } from './PickupSlots'
 
 // יום העבודה: כמה להכין מכל קינוח, ורשימת האיסופים עם כרטיס אריזה לכל הזמנה.
@@ -96,7 +97,7 @@ export default function WorkDayScreen() {
     setLoading(true)
     setLoadError(null)
     const { data, error } = await supabase.rpc('chef_orders')
-    if (error) setLoadError(`לא הצלחנו לקרוא את ההזמנות מהמסד. ${friendlyError(error.message)}`)
+    if (error) setLoadError(friendlyErrorText(error, { source: 'work_day', action: 'load', what: 'את ההזמנות' }))
     else setOrders((data ?? []) as Order[])
     setLoading(false)
   }, [])
@@ -109,7 +110,8 @@ export default function WorkDayScreen() {
     const { data, error } = await supabase.rpc('chef_set_order_status', { p_id: o.id, p_status: 'ready' })
     const row = (Array.isArray(data) ? data[0] : data) as Order | undefined
     setBusy(null)
-    if (error || !row) { setMsg(m => ({ ...m, [o.id]: { ok: false, text: `לא נשמר. ${friendlyError(error?.message)}` } })); return }
+    if (error || !row) { setMsg(m => ({ ...m, [o.id]: { ok: false, text: `לא נשמר. ${error ? friendlyErrorText(error, { source: 'work_day', action: 'other', context: { op: 'mark_ready', order: o.id } }) : 'נסי שוב בעוד רגע.'}` } })); return }
+    void logEvent('record_updated', { table: 'orders', record_id: row.id, fields: ['status'], what: `הזמנה ${row.id} סומנה כמוכנה (יום העבודה)` })
     setOrders(list => list.map(x => (x.id === row.id ? row : x)))
     setMsg(m => ({ ...m, [o.id]: { ok: true, text: 'סומנה כמוכנה. הכמויות עברו ל"מוכן לאיסוף".' } }))
     window.setTimeout(() => document.querySelector<HTMLElement>(`[data-pack="${o.id}"]`)?.focus(), 0)

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase, type Collection } from './supabase'
-import { friendlyError } from './errors'
+import { friendlyErrorText } from './lib/error-logging/friendly-error'
+import { logEvent } from './lib/log-event'
 import { israelDate } from './PickupSlots'
 
 const plainDate = (s: string) => {
@@ -74,7 +75,12 @@ function CollectionForm({ collections, editing, onDone, onCancel }: {
       : await supabase.rpc('chef_update_collection', { p_id: editing!.id, p_name: f.name, p_starts_on: f.starts, p_ends_on: f.ends })
     setSaving(false)
     const id = Number(Array.isArray(data) ? data[0] : data)
-    if (err || !id) { setError(err ? friendlyError(err.message) : 'לא נשמר.'); return }
+    if (err || !id) { setError(err ? friendlyErrorText(err, { source: 'collection_panel', action: 'other', context: { op: isNew ? 'create' : 'update' } }) : 'לא נשמר.'); return }
+    void logEvent(isNew ? 'record_created' : 'record_updated', {
+      table: 'collections', record_id: id,
+      what: isNew ? `קולקציה חדשה: ${f.name.trim()}` : `פרטי הקולקציה נשמרו: ${f.name.trim()}`,
+      ...(isNew ? {} : { fields: ['name', 'starts_on', 'ends_on'] }),
+    })
     const source = collections.find(c => String(c.id) === f.copyFrom)
     onDone(id, isNew
       ? `נפתחה קולקציה: ${f.name.trim()}${source ? `. הקינוחים הועתקו מ"${source.name}", והמלאי שלהם 0.` : '.'} היא עוד לא מפורסמת באתר.`
@@ -131,7 +137,8 @@ export default function CollectionPanel({ collections, current, onSelect, onChan
     setError(null)
     const { error: err } = await supabase.rpc('chef_set_collection_published', { p_id: c.id, p_published: !c.is_published })
     setBusy(false)
-    if (err) { setError(friendlyError(err.message)); return }
+    if (err) { setError(friendlyErrorText(err, { source: 'collection_panel', action: 'other', context: { op: 'publish' } })); return }
+    void logEvent('record_updated', { table: 'collections', record_id: c.id, fields: ['is_published'], what: c.is_published ? `הקולקציה "${c.name}" הוסרה מהאתר` : `הקולקציה "${c.name}" פורסמה באתר` })
     onChanged(c.id, c.is_published ? `"${c.name}" הוסרה מהאתר.` : `"${c.name}" מפורסמת באתר.`)
   }
 

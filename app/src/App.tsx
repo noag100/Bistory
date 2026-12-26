@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import HomeScreen from './HomeScreen'
 import BuildScreen from './BuildScreen'
 import CheckoutScreen from './CheckoutScreen'
@@ -18,6 +18,12 @@ import { loadRole, useRole, useSession } from './useSession'
 import ChefOnly from './ChefOnly'
 import { findPublicPage } from './public-pages'
 import CookieNotice from './components/CookieNotice'
+import ActivityLogScreen from './ActivityLogScreen'
+import ErrorLogScreen from './ErrorLogScreen'
+import AdminLayout from './AdminHeader'
+import { CustomerHeader, Footer } from './CustomerHeader'
+import { ErrorBoundary } from './lib/error-logging/error-boundary'
+import { installGlobalErrorHandlers } from './lib/error-logging/install-global-handlers'
 
 // ניתוב פשוט לפי הכתובת (#/...), בלי ספרייה נוספת. רשימת המסכים: screens.ts
 export const routes = {
@@ -26,6 +32,8 @@ export const routes = {
   orders: '#/admin/orders',
   work: '#/admin/work',
   users: '#/admin/users',
+  logs: '#/admin/logs',
+  errors: '#/admin/errors',
   accessibility: '#/accessibility',
   login: '#/login',
   build: '#/build',
@@ -42,6 +50,8 @@ const current = () => (window.location.hash && window.location.hash !== '#' ? wi
 const openPage = () => findPublicPage(window.location.pathname)?.element ?? null
 
 export default function App() {
+  // יומן השגיאות: שגיאות שאף מסך לא תפס (הסקיל logs-and-errors)
+  useEffect(() => { installGlobalErrorHandlers() }, [])
   return (
     <>
       <a
@@ -111,7 +121,11 @@ function Screens() {
     }
     if (!role.isChef) return <ChefOnly />
   }
-  return screen(hash)
+  // רשת ביטחון: מסך שנתקע מוחלף בהודעה, עם אותו פס עליון ותפריט. key לפי הכתובת: מעבר מסך מחזיר מסך רגיל
+  const frame = (content: ReactNode) => hash.startsWith('#/admin')
+    ? <AdminLayout current={hash}>{content}</AdminLayout>
+    : <><CustomerHeader current={hash} />{content}<Footer /></>
+  return <ErrorBoundary key={hash} source="app_shell" frame={frame}>{screen(hash)}</ErrorBoundary>
 }
 
 function screen(hash: string) {
@@ -125,6 +139,8 @@ function screen(hash: string) {
   if (hash === routes.orders) return <OrdersScreen />
   if (hash === routes.work) return <WorkDayScreen />
   if (hash === routes.users) return <UsersScreen />
+  if (hash === routes.logs) return <ActivityLogScreen />
+  if (hash === routes.errors) return <ErrorLogScreen />
   if (hash === routes.accessibility) return <AccessibilityStatement />
   const s = findScreen(hash)
   if (s && !s.built) return <ComingSoon hash={hash} />

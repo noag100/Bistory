@@ -19,6 +19,10 @@ export const adminScreens: Screen[] = [
   { hash: '#/admin/orders', label: 'ניהול הזמנות', built: true, kind: 'menu' },
   { hash: '#/admin/work', label: 'יום העבודה', built: true, kind: 'menu' },
   { hash: '#/admin/users', label: 'משתמשות', built: true, kind: 'menu' },
+  { hash: '#/admin/logs', label: 'יומן פעולות', built: true, kind: 'menu' },
+  // ⚠️ "#/admin/errors" נמצא כאן במכוון **לא**: יומן השגיאות הוא מסך תחזוקה של
+  // בעלת המערכת, לא של המשתמשות. המסלול עצמו חי ונגיש בהקלדה ידנית (רק לקונדיטורית,
+  // ובמסד bistory_private.is_chef()). את היומן Claude קורא ישר מהמסד.
 ]
 
 /** שלבי ההזמנה, לפי הסדר: מוצגים כשורת פרקים במסכים האלה. */

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { configError, supabase } from './supabase'
 import { CustomerHeader, Footer } from './CustomerHeader'
-import { friendlyError } from './errors'
+import { friendlyErrorText } from './lib/error-logging/friendly-error'
 import { startBox } from './boxDraft'
 
 type Collection = { id: number; name: string; starts_on: string; ends_on: string; closes_at: string }
@@ -39,7 +39,7 @@ export default function HomeScreen() {
     ])
     const failed = [c, i, b, p].find(r => r.error)
     if (failed?.error) {
-      setError(friendlyError(failed.error.message))
+      setError(friendlyErrorText(failed.error, { source: 'home_screen', action: 'load', what: 'את התפריט' }))
       setLoading(false)
       return
     }
