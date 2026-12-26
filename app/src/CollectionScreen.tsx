@@ -331,7 +331,7 @@ export default function CollectionScreen() {
 
                 <div className="actions">
                   <button onClick={() => void save(item)} disabled={!dirty || state.kind === 'saving'}>
-                    {state.kind === 'saving' ? 'שומרת…' : 'שמירה'}
+                    {state.kind === 'saving' ? 'שומרת…' : 'שמירת מחיר והצגה'}
                   </button>
                   {dirty && state.kind !== 'saving' && (
                     <button className="secondary" onClick={() => update(item.id, { price: String(item.weekly_price), listed: item.is_listed })}>
