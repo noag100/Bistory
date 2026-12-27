@@ -13,14 +13,19 @@ export default function CookieNotice() {
   const [open, setOpen] = useState(() => !seen())
   const box = useRef<HTMLDivElement>(null)
 
-  // ריווח בתחתית הדף בגובה ההודעה, כדי שלא תסתיר את הכפתור האחרון בדף
+  // ריווח בתחתית הדף בגובה ההודעה, כדי שלא תסתיר את הכפתור האחרון בדף. כפתור העזרה עולה באותו גובה (--help-lift)
   useEffect(() => {
-    if (!open) { document.body.style.paddingBottom = ''; return }
-    const set = () => { document.body.style.paddingBottom = `${box.current?.offsetHeight ?? 0}px` }
+    const clear = () => { document.body.style.paddingBottom = ''; document.documentElement.style.removeProperty('--help-lift') }
+    if (!open) { clear(); return }
+    const set = () => {
+      const height = `${box.current?.offsetHeight ?? 0}px`
+      document.body.style.paddingBottom = height
+      document.documentElement.style.setProperty('--help-lift', height)
+    }
     set()
     const ro = new ResizeObserver(set)
     if (box.current) ro.observe(box.current)
-    return () => { ro.disconnect(); document.body.style.paddingBottom = '' }
+    return () => { ro.disconnect(); clear() }
   }, [open])
 
   if (!open) return null

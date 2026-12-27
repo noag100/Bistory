@@ -20,6 +20,7 @@ import { findPublicPage } from './public-pages'
 import CookieNotice from './components/CookieNotice'
 import ActivityLogScreen from './ActivityLogScreen'
 import ErrorLogScreen from './ErrorLogScreen'
+import { HelpButton } from './components/help/HelpButton'
 import AdminLayout from './AdminHeader'
 import { CustomerHeader, Footer } from './CustomerHeader'
 import { ErrorBoundary } from './lib/error-logging/error-boundary'
@@ -125,7 +126,13 @@ function Screens() {
   const frame = (content: ReactNode) => hash.startsWith('#/admin')
     ? <AdminLayout current={hash}>{content}</AdminLayout>
     : <><CustomerHeader current={hash} />{content}<Footer /></>
-  return <ErrorBoundary key={hash} source="app_shell" frame={frame}>{screen(hash)}</ErrorBoundary>
+  // כפתור העזרה: כאן, אחרי כל הבדיקות, ולכן לא במסך הכניסה, ב"אין לך גישה" ובדפים הציבוריים. ההסברים: help/help-texts.ts
+  return (
+    <>
+      <ErrorBoundary key={hash} source="app_shell" frame={frame}>{screen(hash)}</ErrorBoundary>
+      <HelpButton />
+    </>
+  )
 }
 
 function screen(hash: string) {
