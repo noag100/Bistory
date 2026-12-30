@@ -5,16 +5,11 @@ import AccessibilityMenu from '../components/AccessibilityMenu'
 export const BUSINESS = 'BISTORY'
 export const SYSTEM_NAME = 'BISTORY — כל ביס אגדה'
 export const EMAIL = 'noa94744@gmail.com'
-export const UPDATED = '26.12.2026'
+export const UPDATED = '30.12.2026'
 
 /** מייל כקישור, בכיוון שמאל לימין בתוך טקסט עברי */
 export function Email() {
   return <a href={`mailto:${EMAIL}`}><bdi dir="ltr">{EMAIL}</bdi></a>
-}
-
-/** מקום שעוד צריך להשלים מול בעלת העסק */
-export function Todo({ children }: { children?: ReactNode }) {
-  return <span className="todo">להשלמה{children ? <> ({children})</> : null}</span>
 }
 
 /** שם העסק באנגלית, בכיוון הנכון בתוך טקסט עברי */

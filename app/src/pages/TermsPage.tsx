@@ -1,4 +1,4 @@
-import LegalLayout, { Biz, Email, SYSTEM_NAME, Todo } from './LegalLayout'
+import LegalLayout, { Biz, Email, SYSTEM_NAME } from './LegalLayout'
 
 // תנאי שימוש בכתובת /terms. נפתחים בלי כניסה. התוכן לפי "לדפים המשפטיים.md", תכנון המערכת ותשובות בעלת העסק (19.12.2026).
 // הכניסה עם גוגל נוספה לסעיף 3 (21.12.2026).
@@ -36,14 +36,18 @@ export default function TermsPage() {
 
       <h2>4. הגבלות שימוש</h2>
       <p>אסור לפרוץ או לנסות לפרוץ למערכת, להשתמש בה לצורך מסחרי בלי אישור, או לפגוע בפרטיות של אחרים.</p>
-      <p>מה מותר לכתוב ולהעלות בכרטיס ברכה: <Todo /></p>
+      <p>בכרטיס ברכה אין לכתוב תוכן פוגעני, מאיים או לא חוקי, ואין לכתוב פרטים אישיים של אדם אחר בלי רשותו.</p>
 
       <h2>5. קניין רוחני</h2>
       <p>כל הזכויות במערכת, בשם <Biz /> ובלוגו שמורות ל־<Biz />.</p>
+      <p>
+        התמונה של מוס השוקולד: <a href="https://commons.wikimedia.org/wiki/File:Chocolate_coffee_mousse.jpg"><bdi dir="ltr">Chocolate coffee mousse</bdi></a>, צילום:{' '}
+        <bdi dir="ltr">Lu</bdi>, ברישיון <a href="https://creativecommons.org/licenses/by/2.0/"><bdi dir="ltr">CC BY 2.0</bdi></a>. התמונה הוקטנה ונחתכה.
+      </p>
 
       <h2>6. הגבלת אחריות</h2>
       <p>השירות ניתן "כמות שהוא". <Biz /> לא אחראי לנזקים עקיפים מהשימוש במערכת.</p>
-      <p>מארז או קינוח שיש בו בעיה: <Todo /></p>
+      <p>יש בעיה במארז או בקינוח? פונים במייל <Email /> סמוך לאיסוף, והפתרון מתואם מול הקונדיטורית. אין בתנאים האלה כדי לגרוע מהזכויות לפי חוק הגנת הצרכן.</p>
 
       <h2>7. שינויים בשירות</h2>
       <p><Biz /> רשאי לשנות את המערכת או להפסיק אותה.</p>
@@ -54,7 +58,6 @@ export default function TermsPage() {
       <h2>9. יצירת קשר</h2>
       <dl className="contact">
         <dt>מייל</dt><dd><Email /></dd>
-        <dt>טלפון</dt><dd><Todo /></dd>
       </dl>
     </LegalLayout>
   )

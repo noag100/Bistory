@@ -414,11 +414,6 @@ export default function CollectionScreen() {
         {current && !loading && !loadError && items.length > 0 && <ReadyBoxes key={`boxes-${current.id}`} collectionId={current.id} items={items} />}
         {current && !loading && !loadError && <PickupSlots key={`slots-${current.id}`} collection={current} />}
 
-        {current && !loading && !loadError && items.length > 0 && (
-          <p className="small">
-            רוצה לוודא שזה באמת במסד? משנים, שומרים ומרעננים את הדף (F5). הנתונים נטענים מחדש מ־Supabase.
-          </p>
-        )}
       </main>
       </AdminLayout>
     </>

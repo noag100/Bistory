@@ -11,8 +11,8 @@ import { BoxArt, money, type Box, type Item } from './BuildScreen'
 import { finishOrder, loadDraft, requestKey, type BoxDraft } from './boxDraft'
 import GreetingCard, { TEMPLATES, type Template } from './components/GreetingCard'
 
-// ברכה וסיום הזמנה (#/checkout): פרק ד׳ בסיפור. כרטיס ברכה לבחירה (אחת משלוש תבניות, בלי תמונה אישית),
-// פרטי איסוף ומועד, סיכום, ו"לתשלום". השליחה נעשית במסד בפעולה אחת (place_order), שבודקת שוב הכול:
+// ברכה וסיום הזמנה (#/checkout): הפרק האחרון בסיפור. כרטיס ברכה לבחירה (אחת משלוש תבניות, בלי תמונה אישית),
+// פרטי איסוף ומועד, סיכום, ו"לשליחת ההזמנה". השליחה נעשית במסד בפעולה אחת (place_order), שבודקת שוב הכול:
 // מלאי, מועד 48 שעות לפני, ומחיר. המסך רק עוזר למלא נכון, ולא קובע.
 
 type Collection = { id: number; name: string; starts_on: string }
@@ -81,6 +81,8 @@ export default function CheckoutScreen() {
   const price = readyBox ? Number(readyBox.box_price) : draft.order.reduce((s, id) => s + Number(byId.get(id)?.price ?? 0), 0)
   const boxErrors = validateBox(draft, { collectionId: collection?.id ?? null, itemIds: items.map(i => i.id) })
   const boxOk = isValid(boxErrors)
+  // פרק ג׳ בהרכבת המארז הוא הטעימה הסודית. אין טעימה בקולקציה? המסך הזה הוא פרק ג׳, ולא מדלגים על מספר
+  const lastChapter = items.some(i => i.is_secret) ? 'פרק ד׳' : 'פרק ג׳'
 
   // לחיצה כפולה לא שולחת פעמיים (בודקים מיד, עוד לפני שהמסך מתעדכן)
   const busy = useRef(false)
@@ -169,7 +171,7 @@ export default function CheckoutScreen() {
               <p className="sub">{collection.name}</p>
 
               <section aria-labelledby="co-ch4" className="bx-block">
-                <h2 id="co-ch4"><span className="bx-ch">פרק ד׳</span> ברכה ואיסוף</h2>
+                <h2 id="co-ch4"><span className="bx-ch">{lastChapter}</span> ברכה ואיסוף</h2>
 
                 <fieldset className="co-set">
                   <legend>כרטיס ברכה</legend>
@@ -257,12 +259,12 @@ export default function CheckoutScreen() {
                   {fieldError('slot')}
                 </fieldset>
               </section>
-              {/* "לתשלום" גם בסוף הטופס, בכל רוחב: לא תלוי רק בפס הצף או בעמודה שבצד */}
+              {/* "לשליחת ההזמנה" גם בסוף הטופס, בכל רוחב: לא תלוי רק בפס הצף או בעמודה שבצד */}
               <div className="co-end">
                 <p className="co-end-total"><strong>{readyBox ? readyBox.name : `מארז ${draft.size}`}</strong> · {money(price)}</p>
                 <p className="small">התשלום במזומן, באיסוף. ההזמנה מאושרת מיד, ואחריה אפשר לשנות או לבטל רק בפנייה לקונדיטורית.</p>
                 <button type="submit" className="co-end-btn" disabled={sending || slots.length === 0} aria-busy={sending}>
-                  {sending ? 'שולחת…' : 'לתשלום'}
+                  {sending ? 'שולחת…' : 'לשליחת ההזמנה'}
                 </button>
               </div>
             </div>
@@ -283,7 +285,7 @@ export default function CheckoutScreen() {
                 </p>
                 <p className="small co-pay">התשלום במזומן, באיסוף. ההזמנה מאושרת מיד, ואחריה אפשר לשנות או לבטל רק בפנייה לקונדיטורית.</p>
                 <button type="submit" className="bx-next" disabled={sending || slots.length === 0} aria-busy={sending}>
-                  {sending ? 'שולחת…' : 'לתשלום'}
+                  {sending ? 'שולחת…' : 'לשליחת ההזמנה'}
                 </button>
                 <a className="link-btn co-back" href="#/build">לשינוי המארז</a>
                 {sendError && (

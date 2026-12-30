@@ -20,6 +20,6 @@ React עם Vite ו־TypeScript, ‏Supabase, ‏Vercel ו־GitHub.
 - בסוף עבודה מעדכנים את `המשך הפרויקט.md` במצב האמיתי. לא מציגים הדגמה כמערכת פעילה, ולא טוענים לבדיקה חזותית שלא בוצעה.
 
 ## Supabase
-- פרויקט קיים: https://nsdjiyybeexodvhwdlea.supabase.co (הכתובת אינה סוד), עם 17 טבלאות ומידע אמיתי בלבד. חובה לקרוא את `supabase/README.md` ואת `supabase/migrations`.
+- פרויקט קיים: https://nsdjiyybeexodvhwdlea.supabase.co (הכתובת אינה סוד), עם 17 טבלאות ומידע אמיתי, חוץ מהזמנות 1104–1111, שהן לדוגמה (30.12.2026). חובה לקרוא את `supabase/README.md` ואת `supabase/migrations`.
 - לא מריצים שוב את קובץ המבנה או את `seed.sql`, ולא יוצרים מסד חדש. לפני שינוי מרוחק בודקים את המצב החי, ולא מוחקים מידע קיים. קובצי ה־SQL אינם גיבוי עדכני.
 - גיבוי מוצפן לדרייב רץ כל לילה (Daily DB Backup, ‏`.github/workflows/backup.yml`, מ־20.12.2026), ו־Keep Supabase Alive כל 3 ימים. עותק המפתח: "מפתח הגיבוי - BISTORY.txt" בתיקיית המסמכים. לא מחליפים את `BACKUP_ENCRYPTION_KEY`.
