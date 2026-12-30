@@ -12,6 +12,7 @@ export type Box = { id: number; collection_id: number; name: string; description
 
 export const money = (n: number) => `${Number(n).toLocaleString('he-IL')} ₪`
 const FILL_MS = 130
+const FULL = 'המארז מלא. אפשר להחליף קינוחים, או להמשיך לברכה וסיום הזמנה.'
 
 // תנועה רק כשמותר: לא כש"עצירת אנימציות" ברכיב הנגישות פועלת, ולא כשהמחשב מבקש פחות תנועה
 const motionOff = () =>
@@ -41,6 +42,8 @@ export default function BuildScreen() {
   const [collection, setCollection] = useState<Collection | null>(null)
   const [items, setItems] = useState<Item[]>([])
   const [boxes, setBoxes] = useState<Box[]>([])
+  // כמה מועדי איסוף פתוחים. null: עוד לא ידוע, או שהטעינה נכשלה, ואז לא מציגים הודעה
+  const [slotCount, setSlotCount] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(configError)
   const [draft, setDraft] = useState<BoxDraft>(loadDraft)
@@ -52,22 +55,12 @@ export default function BuildScreen() {
   const stopFill = () => { timers.current.forEach(t => window.clearTimeout(t)); timers.current = []; setFilling(false) }
   useEffect(() => stopFill, [])
 
-  // מעבר אוטומטי (החלטת המשתמשת, 22.12.2026): כשהמארז מתמלא בפעולה שלה, עוברים לבד לברכה ולאיסוף,
-  // אחרי רגע קצר שבו רואים את הקינוח האחרון נוחת. מארז שכבר היה מלא בכניסה למסך לא מעביר.
-  const goTimer = useRef<number | null>(null)
-  const goNext = () => {
-    if (goTimer.current) window.clearTimeout(goTimer.current)
-    setNote('המארז מלא! עוברות לברכה ולאיסוף.')
-    goTimer.current = window.setTimeout(() => { window.location.hash = '#/checkout' }, motionOff() ? 300 : 800)
-  }
-  const cancelGo = () => { if (goTimer.current) { window.clearTimeout(goTimer.current); goTimer.current = null } }
-  useEffect(() => cancelGo, [])
-
+  // בלי מעבר אוטומטי (30.12.2026): גם כשהמארז מלא נשארים במסך, כדי שאפשר יהיה להחליף קינוח. עוברים רק בלחיצה על הכפתור.
   const load = useCallback(async () => {
     if (!supabase) return
     setLoading(true)
     setError(null)
-    const [c, i, b] = await Promise.all([supabase.rpc('catalog_collections'), supabase.rpc('catalog_items'), supabase.rpc('catalog_boxes')])
+    const [c, i, b, p] = await Promise.all([supabase.rpc('catalog_collections'), supabase.rpc('catalog_items'), supabase.rpc('catalog_boxes'), supabase.rpc('catalog_pickups')])
     const failed = [c, i, b].find(r => r.error)
     if (failed?.error) { setError(friendlyErrorText(failed.error, { source: 'build_screen', action: 'load', what: 'את התפריט' })); setLoading(false); return }
     // הקולקציה הפעילה: האחרונה שפורסמה, כמו בדף הבית
@@ -76,6 +69,8 @@ export default function BuildScreen() {
     setCollection(col)
     setItems(its)
     setBoxes(((b.data ?? []) as Box[]).filter(x => x.collection_id === col?.id))
+    if (p.error) friendlyErrorText(p.error, { source: 'build_screen', action: 'load', context: { op: 'pickups' } }) // רק ליומן השגיאות: ההרכבה עובדת גם בלי זה
+    setSlotCount(p.error ? null : ((p.data ?? []) as { collection_id: number }[]).filter(x => x.collection_id === col?.id).length)
     // מארז שנשמר מקולקציה אחרת, או עם יותר מהמלאי: מתאימים אותו למה שיש עכשיו
     setDraft(d => {
       if (!col) return d
@@ -114,19 +109,16 @@ export default function BuildScreen() {
   }
   const add = (it: Item) => {
     if (!canAdd(it)) return
-    change([...draft.order, it.id], `נוסף: ${it.name}.`)
-    if (draft.order.length + 1 === draft.size) goNext()
+    change([...draft.order, it.id], `נוסף: ${it.name}.${draft.order.length + 1 === draft.size ? ` ${FULL}` : ''}`)
   }
   const remove = (it: Item) => {
     const i = draft.order.lastIndexOf(it.id)
     if (i < 0 || filling) return
-    cancelGo()
     change(draft.order.filter((_, k) => k !== i), `הוסר: ${it.name}.`)
   }
 
   const pickSize = (size: 6 | 12) => {
     if (size === draft.size || filling) return
-    cancelGo()
     const extra = Math.max(0, total - size)
     setDraft(d => ({ ...d, size, order: d.order.slice(0, size), readyBoxId: null }))
     setNote(extra > 0 ? `עברת למארז של ${size}. הורדנו את ${extra} הקינוחים האחרונים.` : `מארז של ${size} יחידות.`)
@@ -141,18 +133,18 @@ export default function BuildScreen() {
     const seq = (b.items ?? []).flatMap(x => Array<number>(x.quantity).fill(x.collection_item_id))
     const size = b.size === 12 ? 12 : 6
     setNote(`נבחר המארז "${b.name}": ${b.size} יחידות, ${money(b.box_price)}.`)
-    if (motionOff()) { setDraft(d => ({ ...d, size, order: seq, readyBoxId: b.id })); if (seq.length === size) goNext(); return }
+    if (motionOff()) { setDraft(d => ({ ...d, size, order: seq, readyBoxId: b.id })); return }
     setDraft(d => ({ ...d, size, order: [], readyBoxId: b.id }))
     setFilling(true)
     seq.forEach((id, k) => {
       timers.current.push(window.setTimeout(() => {
         setDraft(d => ({ ...d, order: [...d.order, id] }))
-        if (k === seq.length - 1) { setFilling(false); if (seq.length === size) goNext() }
+        if (k === seq.length - 1) setFilling(false)
       }, FILL_MS * (k + 1)))
     })
   }
 
-  const clearBox = () => { stopFill(); cancelGo(); setDraft(d => ({ ...d, order: [], readyBoxId: null })); setNote('המארז רוקן.') }
+  const clearBox = () => { stopFill(); setDraft(d => ({ ...d, order: [], readyBoxId: null })); setNote('המארז רוקן.') }
 
   const status = left === 0 ? 'המארז מלא' : `נבחרו ${total} מתוך ${draft.size}`
   const ready = left === 0 && !filling
@@ -227,6 +219,11 @@ export default function BuildScreen() {
           <div className="bx-layout">
             <div className="bx-main">
               <p className="sub">{collection.name}</p>
+              {slotCount === 0 && (
+                <p className="notice" role="status">
+                  <strong>אין כרגע מועדי איסוף פתוחים,</strong> ולכן אי אפשר לשלוח הזמנה. אפשר להתרשם מהקינוחים, ולחזור כשייפתח מועד חדש.
+                </p>
+              )}
 
               {boxes.length > 0 && (
                 <section aria-labelledby="bx-ready" className="bx-block">
@@ -295,6 +292,7 @@ export default function BuildScreen() {
                   <span aria-hidden="true"> · </span>
                   {readyBox ? `${readyBox.name} · ` : ''}{money(price)}
                 </p>
+                {ready && <p className="small">אפשר עוד להחליף קינוחים, או להמשיך.</p>}
                 {left > 0 && !filling && <p className="small">{left === 1 ? 'נשאר מקום אחד.' : `נשארו ${left} מקומות.`}</p>}
                 {next}
                 {total > 0 && <button type="button" className="link-btn" onClick={clearBox} disabled={filling}>לרוקן את המארז</button>}

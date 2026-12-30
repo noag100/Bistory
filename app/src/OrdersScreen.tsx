@@ -258,10 +258,6 @@ export default function OrdersScreen() {
             )
           })}
         </ul>
-
-        {!loading && !loadError && (
-          <p className="small">רוצה לוודא שזה באמת במסד? משנים, ומרעננים את הדף (F5). הנתונים נטענים מחדש מ־Supabase.</p>
-        )}
       </main>
       </AdminLayout>
     </>

@@ -64,13 +64,19 @@ export default function HomeScreen() {
       <CustomerHeader current="#/" />
       <main id="main-content" tabIndex={-1} className="home">
         <section className="hero" aria-labelledby="hero-title">
-          <span className="pill">הקולקציה השבועית</span>
-          <h1 id="hero-title">לכל מארז יש סיפור.</h1>
-          <p>בחרי את הביסים שלך, הוסיפי ברכה וצרי מארז אישי.</p>
-          <a className="btn" href="#/build">להרכבת מארז</a>
-          {collection && !open && (
-            <p className="hero-note">הקולקציה של השבוע הסתיימה. הקולקציה הבאה תעלה בקרוב.</p>
-          )}
+          <div className="hero-text">
+            <span className="pill">הקולקציה השבועית</span>
+            <h1 id="hero-title">לכל מארז יש סיפור.</h1>
+            <p>בחרי את הביסים שלך, הוסיפי ברכה וצרי מארז אישי.</p>
+            <a className="btn" href="#/build">להרכבת מארז</a>
+            {collection && !open && (
+              <p className="hero-note">הקולקציה של השבוע הסתיימה. הקולקציה הבאה תעלה בקרוב.</p>
+            )}
+            {collection && open && pickups.length === 0 && (
+              <p className="hero-note">אין כרגע מועדי איסוף פתוחים. מועדים חדשים יפורסמו בקרוב.</p>
+            )}
+          </div>
+          <img src="/hero.jpg" alt="מקרונים בצבעי פסטל" className="hero-img" width={900} height={600} />
         </section>
 
         <div className="size-grid">

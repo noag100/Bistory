@@ -287,7 +287,10 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--berry); outline
 .hero {
   background: linear-gradient(135deg, #fffdf9 0%, #f6e7d8 100%);
   border: 1px solid var(--line); border-radius: 24px; padding: 36px 32px; margin-bottom: 20px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 24px 32px;
 }
+.hero-text { flex: 1 1 300px; min-width: 0; }
+.hero-img { flex: 1 1 300px; min-width: 0; width: 100%; max-width: 480px; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 18px; }
 .hero h1 { font-size: 2.75rem; margin: 12px 0 6px; }
 .hero p { font-size: 1.125rem; margin: 0 0 18px; }
 .hero .hero-note { font-size: 0.9375rem; color: #6d5a52; margin: 14px 0 0; }
@@ -393,7 +396,6 @@ main:focus, main:focus-visible { outline: none; box-shadow: none; }
 .statement .contact { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; }
 .statement dt { font-weight: 700; }
 .statement dd { margin: 0; }
-.statement .todo { background: #fbe9d0; color: #7a4a12; padding: 0 8px; border-radius: 6px; justify-self: start; }
 
 /* הגדרות מתוך רכיב הנגישות */
 html.a11y-contrast {

@@ -1,6 +1,7 @@
 import { CustomerHeader, Footer } from './CustomerHeader'
+import { Email } from './pages/LegalLayout'
 
-// דף הצהרת הנגישות. נפתח בלי כניסה. פרטי הקשר עוד לא ידועים: להשלים לפני שהמערכת עולה ללקוחות אמיתיות.
+// דף הצהרת הנגישות. נפתח בלי כניסה. הפנייה במייל, כמו בשאר הדפים. שם וטלפון: להוסיף כשיימסרו ("לדפים המשפטיים.md").
 export default function AccessibilityStatement() {
   return (
     <>
@@ -31,19 +32,16 @@ export default function AccessibilityStatement() {
 
         <h2>מה עוד לא נגיש</h2>
         <p>
-          המערכת עדיין בבנייה. המסכים הרכבת מארז, כניסה, ההזמנות שלי ויום העבודה עוד לא נבנו, וייבדקו כשייבנו.
-          לא ידוע לנו על חלקים לא נגישים במסכים הקיימים.
+          כל המסכים בנויים, ולא ידוע לנו על חלקים לא נגישים בהם. עוד לא בדקנו אותם עם תוכנה לקריאת מסך.
         </p>
 
         <h2>פנייה בנושא נגישות</h2>
         <p>נתקלת בבעיה? נשמח לשמוע ולתקן.</p>
         <dl className="contact">
-          <dt>שם</dt><dd className="todo">להשלמה</dd>
-          <dt>טלפון</dt><dd className="todo">להשלמה</dd>
-          <dt>מייל</dt><dd className="todo">להשלמה</dd>
+          <dt>מייל</dt><dd><Email /></dd>
         </dl>
 
-        <p className="small">תאריך עדכון אחרון: 19.12.2026</p>
+        <p className="small">תאריך עדכון אחרון: 30.12.2026</p>
       </main>
       <Footer />
     </>
